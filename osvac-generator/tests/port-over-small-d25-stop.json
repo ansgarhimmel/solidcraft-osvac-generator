@@ -1,0 +1,17 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "tool_port",
+    "port_fit": "over_port",
+    "port_diameter": 25
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 24971.48046
+      }
+    },
+    "tolerance": 2e-05
+  }
+}

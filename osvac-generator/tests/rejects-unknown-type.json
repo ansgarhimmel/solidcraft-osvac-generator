@@ -1,0 +1,9 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "flange"
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

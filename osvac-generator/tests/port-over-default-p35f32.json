@@ -1,0 +1,21 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "tool_port",
+    "port_fit": "over_port"
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 24549.05618
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "P35F32"
+      }
+    }
+  }
+}

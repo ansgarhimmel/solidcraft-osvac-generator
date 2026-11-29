@@ -1,0 +1,23 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "coupling_coupling",
+    "shape": "elbow",
+    "end_a": "female",
+    "end_b": "male",
+    "length": 25,
+    "bend_angle": 135,
+    "bend_radius": 60,
+    "wall": 3,
+    "clearance": 0.3
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 233233.46191
+      }
+    },
+    "tolerance": 2e-05
+  }
+}

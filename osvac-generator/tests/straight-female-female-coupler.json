@@ -1,0 +1,20 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "coupling_coupling",
+    "shape": "straight",
+    "end_a": "female",
+    "end_b": "female",
+    "length": 0,
+    "print_chamfers": false
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 32066.49566
+      }
+    },
+    "tolerance": 2e-05
+  }
+}

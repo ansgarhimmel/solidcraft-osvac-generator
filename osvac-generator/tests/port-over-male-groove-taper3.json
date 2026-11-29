@@ -1,0 +1,22 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "tool_port",
+    "port_fit": "over_port",
+    "port_diameter": 58,
+    "port_taper": 3,
+    "port_stop": false,
+    "port_groove": true,
+    "coupling_end": "male",
+    "print_chamfers": false
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 28965.55750
+      }
+    },
+    "tolerance": 2e-05
+  }
+}

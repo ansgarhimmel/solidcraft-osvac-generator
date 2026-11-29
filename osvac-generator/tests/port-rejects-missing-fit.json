@@ -1,0 +1,9 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "tool_port"
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

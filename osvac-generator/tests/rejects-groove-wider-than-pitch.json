@@ -1,0 +1,5 @@
+{
+  "entry": "adapter",
+  "params": {"adapter_type": "hose_coupling", "hose_style": "thread", "thread_pitch": 4, "thread_groove": 5},
+  "expect": {"error": "invalid_input"}
+}

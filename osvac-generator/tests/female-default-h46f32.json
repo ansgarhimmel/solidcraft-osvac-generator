@@ -1,0 +1,21 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "hose_style": "taper"
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 35875.0354
+      }
+    },
+    "tolerance": 0.0001,
+    "reply": {
+      "result": {
+        "name": "H46F32"
+      }
+    }
+  }
+}

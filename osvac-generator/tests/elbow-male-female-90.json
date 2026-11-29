@@ -1,0 +1,23 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "coupling_coupling",
+    "shape": "elbow",
+    "bend_angle": 90,
+    "bend_radius": 50
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 167220.06249
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "M32F32-90"
+      }
+    }
+  }
+}

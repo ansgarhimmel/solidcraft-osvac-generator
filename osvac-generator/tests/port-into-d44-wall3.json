@@ -1,0 +1,21 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "tool_port",
+    "port_fit": "into_port",
+    "port_diameter": 44,
+    "wall": 3,
+    "clearance": 0.3,
+    "port_clearance": 0.3,
+    "print_chamfers": false
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 40559.02522
+      }
+    },
+    "tolerance": 2e-05
+  }
+}

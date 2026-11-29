@@ -1,0 +1,20 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "tool_port",
+    "port_fit": "into_port",
+    "port_diameter": 70,
+    "port_depth": 30,
+    "port_stop": false,
+    "coupling_end": "male"
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 122901.4352
+      }
+    },
+    "tolerance": 2e-05
+  }
+}

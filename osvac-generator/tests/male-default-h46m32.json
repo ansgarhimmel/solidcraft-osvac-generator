@@ -1,0 +1,22 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "coupling_end": "male",
+    "hose_style": "taper"
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 28152.06663
+      }
+    },
+    "tolerance": 0.0001,
+    "reply": {
+      "result": {
+        "name": "H46M32"
+      }
+    }
+  }
+}

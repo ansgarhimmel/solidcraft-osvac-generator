@@ -1,0 +1,43 @@
+# osVAC neo 32 mm coupling: dimensions measured from reference meshes
+
+Source: `32mm-Files/H46M32.stl` and `H46F32.stl` from github.com/lied/osvac (no licence file;
+README credits Hobbyhimmel and odul). Values come from vertices of coarse meshes: about +-0.1 mm.
+Use as functional interface dimensions only; do not copy mesh geometry, text or logos.
+Angles: viewed from the open end looking into the part, counter-clockwise positive; the phase
+is arbitrary (3-fold symmetry, 120 deg period). Z values are the STL's own Z.
+
+## Male end (M32), about 32 mm long (z 40 to 72)
+- Bore: diameter 32.0 (r 16.00)
+- Outer wall: diameter 37.8 (r 18.9)
+- Bayonet lugs: 3, 120 deg pitch, each 28 deg wide, outer diameter 41.8 (r 20.9, 2.0 mm proud)
+- Lug band: z 62.9 to 69.0 (about 6 mm tall); top edge 3.0 mm from the tip (z 72)
+
+## Female end (F32), about 32 mm deep (rim z 73.5, socket floor about z 41)
+- Socket: diameter 38.2 (r 19.1) = 0.2 mm radial clearance over the male wall
+- Bore at socket base: diameter 32.0 (r 16.0)
+- Outer wall: diameter 48 to 49
+- Entry channels (CONFIRMED by vertices and top view): 3, each 28 deg wide (e.g. 16 to 44 deg),
+  outer diameter 42.2 (r 21.1), from the rim down to z 46.7 (26.8 mm deep)
+- Circumferential slots (CONFIRMED by slicing the mesh at z 47.5, 49.5 and 52.0): 3, z 46.7 to
+  52.5 (5.8 mm, matches the 6 mm lug), r 21.1, about 98 to 129 deg, ends rounded (a few deg).
+  Slot centre is about 35 deg clockwise of its channel centre (seen from the open end).
+- Detent ridge (CONFIRMED, user also confirms it is a detent): between slot and channel, about
+  9 to 14 deg (about 5 deg wide), the wall narrows from r 21.1 to r about 20.7 (0.4 mm tall).
+  The lug (r 20.9) therefore has about 0.2 mm radial interference and snaps over it. Slicing
+  resolution was 3 deg, so angles are +-1.5 deg. The ridge runs the whole slot height
+  (z 46.7 to 52.5); above the slot (z 55) only the channel remains at r 21.1.
+- Locked pocket per 120 deg sector at slot height: continuous r 21.1 pocket from about 98 deg
+  through the ridge to about 45 deg (68 deg: slot about 31 deg, ridge about 6 deg, channel
+  28 deg). Lock = lug in channel, push to depth, twist about 35 deg clockwise over the ridge.
+- Lug seating check: with the male tip at about z 43.6 the lug band lands at z 46.6 to 52.7,
+  inside the slot band. Consistent.
+
+## Hose end (H46 example), about 34 mm long (z 0 to 34)
+- Outer diameter 61.5 (r 30.75)
+- Bore: diameter 50.4 at the open end tapering to 46.5, then a short shoulder down to the
+  32 mm bore (z 34 to 40)
+
+## Not yet extracted
+- Detent ridge profile in z (flat or chamfered ends) and exact angles (finer slicing)
+- Lug tip chamfer (about 3 mm above the lug band)
+- Grip ribs, slip ring (the swivel part), text recesses

@@ -1,0 +1,11 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "tool_port",
+    "port_fit": "into_port",
+    "port_diameter": 16
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

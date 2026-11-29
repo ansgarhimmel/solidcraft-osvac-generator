@@ -1,0 +1,10 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "hose_diameter": 30
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

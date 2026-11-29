@@ -1,0 +1,27 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "hose_diameter": 38,
+    "hose_style": "straight",
+    "hose_depth": 28,
+    "transition_length": 5,
+    "wall": 3,
+    "clearance": 0.3,
+    "print_chamfers": false
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 44308.18078
+      }
+    },
+    "tolerance": 0.0001,
+    "reply": {
+      "result": {
+        "name": "H38F32"
+      }
+    }
+  }
+}

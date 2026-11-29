@@ -1,0 +1,5 @@
+{
+  "entry": "adapter",
+  "params": {"adapter_type": "hose_coupling", "hose_taper": 2},
+  "expect": {"error": "invalid_input"}
+}

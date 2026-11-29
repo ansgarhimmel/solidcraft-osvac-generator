@@ -1,0 +1,10 @@
+{
+  "entry": "adapter",
+  "design": "with-female.sc",
+  "params": {"adapter_type": "hose_coupling", "hose_style": "taper", "coupling_end": "male"},
+  "expect": {
+    "model": {"body_count": 2, "total": {"volume_mm3": 64027.1020}},
+    "reply": {"result": {"name": "H46M32", "parameters": "H46M32"}},
+    "tolerance": 1e-4
+  }
+}

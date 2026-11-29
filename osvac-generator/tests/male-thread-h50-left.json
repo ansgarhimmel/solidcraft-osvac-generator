@@ -1,0 +1,9 @@
+{
+  "entry": "adapter",
+  "params": {"adapter_type": "hose_coupling", "coupling_end": "male", "hose_style": "thread", "hose_diameter": 50, "hose_depth": 34,
+             "thread_pitch": 6, "thread_rib": 2.5, "thread_groove": 4, "thread_clearance": 0.3, "thread_hand": "left", "print_chamfers": false},
+  "expect": {
+    "model": {"body_count": 1, "total": {"volume_mm3": 30994.9166}},
+    "tolerance": 2e-5
+  }
+}

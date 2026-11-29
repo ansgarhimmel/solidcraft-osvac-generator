@@ -1,0 +1,20 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "coupling_end": "male",
+    "hose_diameter": 50,
+    "hose_taper": 2,
+    "print_chamfers": false,
+    "hose_style": "taper"
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 25701.14959
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

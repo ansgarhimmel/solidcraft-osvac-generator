@@ -1,0 +1,10 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "swivel"
+  },
+  "expect": {
+    "error": "unsupported",
+    "message": "not built yet"
+  }
+}

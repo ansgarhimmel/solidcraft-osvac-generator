@@ -1,0 +1,15 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "name": "My adapter",
+    "hose_style": "taper"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "name": "My adapter"
+      }
+    }
+  }
+}

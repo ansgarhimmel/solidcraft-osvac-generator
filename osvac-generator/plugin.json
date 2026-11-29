@@ -1,0 +1,691 @@
+{
+  "id": "osvac-generator",
+  "name": "osVAC Adapter Generator",
+  "version": "0.1.0",
+  "description": "Generates printable osVAC neo 32 mm vacuum hose adapters: hose, coupling, tool port, blast gate, swivel and cap.",
+  "capabilities": [
+    "commands@0.2"
+  ],
+  "runtime": {
+    "module": "osvac-generator.wasm",
+    "commands": [
+      "parameters.add",
+      "parameters.list",
+      "inspect.measure",
+      "sketch.create",
+      "sketch.line",
+      "sketch.circle.center",
+      "sketch.finish",
+      "solid.revolve",
+      "solid.coil",
+      "solid.cylinder",
+      "solid.pattern.circular"
+    ],
+    "entries": [
+      {
+        "name": "adapter",
+        "effect": "edit",
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model"
+          }
+        ],
+        "input_schema": {
+          "type": "object",
+          "required": [
+            "adapter_type",
+            "hose_style",
+            "shape",
+            "port_fit"
+          ],
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-sections": "collapsible",
+          "properties": {
+            "adapter_type": {
+              "type": "string",
+              "title": "Adapter type",
+              "default": "hose_coupling",
+              "x-solidcraft-section": "Adapter",
+              "oneOf": [
+                {
+                  "const": "hose_coupling",
+                  "title": "Hose to coupling",
+                  "description": "Hose socket on one end, osVAC neo coupling on the other (e.g. H46F32)."
+                },
+                {
+                  "const": "coupling_coupling",
+                  "title": "Coupling to coupling",
+                  "description": "Extender, elbow, Y or T joining osVAC neo couplings."
+                },
+                {
+                  "const": "tool_port",
+                  "title": "Tool / machine port",
+                  "description": "Fits a tool's dust port to an osVAC neo coupling."
+                },
+                {
+                  "const": "blast_gate",
+                  "title": "Blast gate",
+                  "description": "Slide gate between two couplings."
+                },
+                {
+                  "const": "swivel",
+                  "title": "Swivel joint",
+                  "description": "Print-in-place rotating joint between two couplings."
+                },
+                {
+                  "const": "cap_plug",
+                  "title": "Cap / plug",
+                  "description": "Closes a coupling."
+                }
+              ]
+            },
+            "name": {
+              "type": "string",
+              "title": "Name",
+              "default": "",
+              "description": "Body name. Empty gives an automatic one such as H46F32."
+            },
+            "coupling_end": {
+              "type": "string",
+              "title": "Coupling end",
+              "default": "female",
+              "x-solidcraft-section": "Coupling",
+              "description": "For a cap or plug: female closes a male coupling, male plugs a female one.",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "in": [
+                  "hose_coupling",
+                  "tool_port",
+                  "cap_plug"
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "male",
+                  "title": "Male (M32)"
+                },
+                {
+                  "const": "female",
+                  "title": "Female (F32)"
+                }
+              ]
+            },
+            "end_a": {
+              "type": "string",
+              "title": "End A",
+              "default": "male",
+              "x-solidcraft-section": "Coupling",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "in": [
+                  "coupling_coupling",
+                  "blast_gate",
+                  "swivel"
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "male",
+                  "title": "Male (M32)"
+                },
+                {
+                  "const": "female",
+                  "title": "Female (F32)"
+                }
+              ]
+            },
+            "end_b": {
+              "type": "string",
+              "title": "End B",
+              "default": "female",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "in": [
+                  "coupling_coupling",
+                  "blast_gate",
+                  "swivel"
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "male",
+                  "title": "Male (M32)"
+                },
+                {
+                  "const": "female",
+                  "title": "Female (F32)"
+                }
+              ]
+            },
+            "shape": {
+              "type": "string",
+              "title": "Shape",
+              "default": "straight",
+              "x-solidcraft-section": "Joint",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "coupling_coupling"
+              },
+              "oneOf": [
+                {
+                  "const": "straight",
+                  "title": "Straight extender"
+                },
+                {
+                  "const": "elbow",
+                  "title": "Elbow"
+                },
+                {
+                  "const": "wye",
+                  "title": "Y branch"
+                },
+                {
+                  "const": "tee",
+                  "title": "T branch"
+                }
+              ]
+            },
+            "end_c": {
+              "type": "string",
+              "title": "Branch end",
+              "default": "female",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "coupling_coupling"
+                  },
+                  {
+                    "field": "shape",
+                    "in": [
+                      "wye",
+                      "tee"
+                    ]
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "male",
+                  "title": "Male (M32)"
+                },
+                {
+                  "const": "female",
+                  "title": "Female (F32)"
+                }
+              ]
+            },
+            "length": {
+              "type": "number",
+              "title": "Length",
+              "default": 40,
+              "minimum": 0,
+              "maximum": 500,
+              "unit": "mm",
+              "description": "Straight run between the coupling ends (per leg for an elbow, Y or T). A Y or T needs at least the tube radius plus 2 mm. The main run above the junction grows when needed so the branch clears the coupling.",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "coupling_coupling"
+              }
+            },
+            "bend_angle": {
+              "type": "number",
+              "title": "Bend angle",
+              "default": 90,
+              "minimum": 10,
+              "maximum": 170,
+              "unit": "deg",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "coupling_coupling"
+                  },
+                  {
+                    "field": "shape",
+                    "eq": "elbow"
+                  }
+                ]
+              },
+              "description": "Fixed when the part is generated; to change it, generate again."
+            },
+            "bend_radius": {
+              "type": "number",
+              "title": "Bend radius",
+              "default": 50,
+              "minimum": 30,
+              "maximum": 300,
+              "unit": "mm",
+              "description": "Centre-line radius of the elbow. It must exceed the tube radius by at least 2 mm.",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "coupling_coupling"
+                  },
+                  {
+                    "field": "shape",
+                    "eq": "elbow"
+                  }
+                ]
+              }
+            },
+            "branch_angle": {
+              "type": "number",
+              "title": "Branch angle",
+              "default": 45,
+              "minimum": 15,
+              "maximum": 80,
+              "unit": "deg",
+              "description": "Angle of the Y branch from the main run. Fixed when the part is generated; to change it, generate again.",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "coupling_coupling"
+                  },
+                  {
+                    "field": "shape",
+                    "eq": "wye"
+                  }
+                ]
+              }
+            },
+            "hose_diameter": {
+              "type": "number",
+              "title": "Hose size",
+              "default": 46,
+              "minimum": 34,
+              "maximum": 120,
+              "unit": "mm",
+              "x-solidcraft-section": "Hose",
+              "description": "Hose size in the osVAC naming (H46 = 46). Socket styles: the bore is 0.5 mm larger at its deep end. Thread style: the diameter over the hose ribs.",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "hose_coupling"
+              }
+            },
+            "hose_style": {
+              "type": "string",
+              "title": "Hose socket",
+              "default": "taper",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "hose_coupling"
+              },
+              "oneOf": [
+                {
+                  "const": "taper",
+                  "title": "Tapered",
+                  "description": "Bore widens towards the mouth, as the reference H46 part."
+                },
+                {
+                  "const": "straight",
+                  "title": "Straight bore"
+                },
+                {
+                  "const": "thread",
+                  "title": "Internal thread (screw-on)",
+                  "description": "Round-groove thread that screws onto a corrugated hose's rib."
+                }
+              ]
+            },
+            "hose_taper": {
+              "type": "number",
+              "title": "Taper (diameter growth)",
+              "default": 3.9,
+              "minimum": 0,
+              "maximum": 10,
+              "unit": "mm",
+              "description": "How much wider the bore is at the mouth than at the deep end.",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "field": "hose_style",
+                    "eq": "taper"
+                  }
+                ]
+              }
+            },
+            "thread_pitch": {
+              "type": "number",
+              "title": "Thread pitch",
+              "default": 8,
+              "minimum": 2,
+              "maximum": 30,
+              "unit": "mm",
+              "description": "Distance between ribs of the hose.",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "field": "hose_style",
+                    "eq": "thread"
+                  }
+                ]
+              }
+            },
+            "thread_rib": {
+              "type": "number",
+              "title": "Rib height",
+              "default": 3,
+              "minimum": 1,
+              "maximum": 10,
+              "unit": "mm",
+              "description": "Hose rib crest to valley, radially. The bore between grooves sits in the valley.",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "field": "hose_style",
+                    "eq": "thread"
+                  }
+                ]
+              }
+            },
+            "thread_groove": {
+              "type": "number",
+              "title": "Groove width",
+              "default": 5,
+              "minimum": 1.5,
+              "maximum": 20,
+              "unit": "mm",
+              "description": "Diameter of the round groove that takes the rib. Keep it clearly below the pitch.",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "field": "hose_style",
+                    "eq": "thread"
+                  }
+                ]
+              }
+            },
+            "thread_clearance": {
+              "type": "number",
+              "title": "Thread clearance",
+              "default": 0.4,
+              "minimum": 0,
+              "maximum": 1.5,
+              "unit": "mm",
+              "description": "Radial gap to the hose. Tune it for your printer and hose.",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "field": "hose_style",
+                    "eq": "thread"
+                  }
+                ]
+              }
+            },
+            "thread_hand": {
+              "type": "string",
+              "title": "Thread hand",
+              "default": "right",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "field": "hose_style",
+                    "eq": "thread"
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "right",
+                  "title": "Right-handed"
+                },
+                {
+                  "const": "left",
+                  "title": "Left-handed"
+                }
+              ]
+            },
+            "hose_depth": {
+              "type": "number",
+              "title": "Socket / thread depth",
+              "default": 30,
+              "minimum": 10,
+              "maximum": 100,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "hose_coupling"
+              }
+            },
+            "transition_length": {
+              "type": "number",
+              "title": "Transition length",
+              "default": 6,
+              "minimum": 2,
+              "maximum": 60,
+              "unit": "mm",
+              "description": "Cone from the hose bore down to the 32 mm coupling bore.",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "hose_coupling"
+              }
+            },
+            "port_diameter": {
+              "type": "number",
+              "title": "Port diameter",
+              "default": 35,
+              "minimum": 10,
+              "maximum": 120,
+              "unit": "mm",
+              "x-solidcraft-section": "Tool port",
+              "description": "Socket over the port: outer diameter of the tool's port at its tip. Plug into the port: inner diameter of the port at its mouth.",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "tool_port"
+              }
+            },
+            "port_fit": {
+              "type": "string",
+              "title": "Fit",
+              "default": "over_port",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "tool_port"
+              },
+              "oneOf": [
+                {
+                  "const": "over_port",
+                  "title": "Socket over the port"
+                },
+                {
+                  "const": "into_port",
+                  "title": "Plug into the port"
+                }
+              ]
+            },
+            "port_depth": {
+              "type": "number",
+              "title": "Engagement depth",
+              "default": 25,
+              "minimum": 5,
+              "maximum": 100,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "tool_port"
+              },
+              "description": "How far the port and the adapter engage."
+            },
+            "port_taper": {
+              "type": "number",
+              "title": "Taper",
+              "default": 1,
+              "minimum": 0,
+              "maximum": 10,
+              "unit": "deg",
+              "description": "Half-angle of a conical port. The socket flares wider towards its mouth (the plug narrows towards its tip) by this angle. 0 for a cylindrical port.",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "tool_port"
+              }
+            },
+            "port_clearance": {
+              "type": "number",
+              "title": "Port clearance",
+              "default": 0.2,
+              "minimum": 0,
+              "maximum": 1,
+              "unit": "mm",
+              "description": "Radial gap to the port, per side. Tune it for your printer.",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "tool_port"
+              }
+            },
+            "port_stop": {
+              "type": "boolean",
+              "title": "Stop shoulder",
+              "default": true,
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "tool_port"
+              },
+              "description": "Socket: a flat ledge at the end of the socket. Plug: a collar at the plug's base. Either stops the adapter going further."
+            },
+            "port_groove": {
+              "type": "boolean",
+              "title": "Strap groove",
+              "default": false,
+              "description": "A groove round the socket's outside for a cable tie or hose clamp. Socket fit only.",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "tool_port"
+                  },
+                  {
+                    "field": "port_fit",
+                    "eq": "over_port"
+                  }
+                ]
+              }
+            },
+            "gate_slide_thickness": {
+              "type": "number",
+              "title": "Slide thickness",
+              "default": 3,
+              "minimum": 1.5,
+              "maximum": 8,
+              "unit": "mm",
+              "x-solidcraft-section": "Blast gate",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "blast_gate"
+              }
+            },
+            "gate_handle": {
+              "type": "string",
+              "title": "Handle",
+              "default": "tab",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "blast_gate"
+              },
+              "oneOf": [
+                {
+                  "const": "none",
+                  "title": "None"
+                },
+                {
+                  "const": "tab",
+                  "title": "Pull tab"
+                },
+                {
+                  "const": "ring",
+                  "title": "Pull ring"
+                }
+              ]
+            },
+            "swivel_gap": {
+              "type": "number",
+              "title": "Swivel gap",
+              "default": 0.2,
+              "minimum": 0.1,
+              "maximum": 0.6,
+              "unit": "mm",
+              "x-solidcraft-section": "Swivel",
+              "description": "Print-in-place gap. Half the nozzle diameter is a good start.",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "swivel"
+              }
+            },
+            "wall": {
+              "type": "number",
+              "title": "Wall thickness",
+              "default": 2,
+              "minimum": 1.2,
+              "maximum": 6,
+              "unit": "mm",
+              "x-solidcraft-section": "Printing",
+              "description": "A multiple of your line width (2.0 = five lines at 0.4 mm)."
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Coupling clearance",
+              "default": 0.2,
+              "minimum": 0,
+              "maximum": 0.6,
+              "unit": "mm",
+              "description": "Radial gap between male and female coupling. The reference parts use 0.2."
+            },
+            "print_chamfers": {
+              "type": "boolean",
+              "title": "Support-free chamfers",
+              "default": true,
+              "description": "Chamfer overhangs to 45 degrees so the part prints without supports."
+            },
+            "grip": {
+              "type": "string",
+              "title": "Outside grip",
+              "default": "smooth",
+              "oneOf": [
+                {
+                  "const": "smooth",
+                  "title": "Smooth"
+                },
+                {
+                  "const": "ribbed",
+                  "title": "Ribbed"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 5000
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "coupling_coupling",
+    "shape": "straight",
+    "end_a": "female",
+    "end_b": "male",
+    "length": 60,
+    "wall": 3,
+    "clearance": 0.3
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 97185.67017
+      }
+    },
+    "tolerance": 2e-05
+  }
+}

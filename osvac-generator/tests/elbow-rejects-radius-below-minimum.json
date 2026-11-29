@@ -1,0 +1,11 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "coupling_coupling",
+    "shape": "elbow",
+    "bend_radius": 25
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

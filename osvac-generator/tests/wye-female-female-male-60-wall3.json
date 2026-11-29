@@ -1,0 +1,24 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "coupling_coupling",
+    "shape": "wye",
+    "end_a": "female",
+    "end_b": "female",
+    "end_c": "male",
+    "branch_angle": 60,
+    "length": 70,
+    "wall": 3,
+    "clearance": 0.3,
+    "print_chamfers": false
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 270342.96
+      }
+    },
+    "tolerance": 0.005
+  }
+}
