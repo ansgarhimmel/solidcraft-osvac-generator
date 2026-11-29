@@ -11,6 +11,10 @@ is arbitrary (3-fold symmetry, 120 deg period). Z values are the STL's own Z.
 - Outer wall: diameter 37.8 (r 18.9)
 - Bayonet lugs: 3, 120 deg pitch, each 28 deg wide, outer diameter 41.8 (r 20.9, 2.0 mm proud)
 - Lug band: z 62.9 to 69.0 (about 6 mm tall); top edge 3.0 mm from the tip (z 72)
+- Lug profile (CONFIRMED from vertices): flat at full radius from z 63.77 to the top edge at 69.0
+  (5.2 mm, square top). Towards the base a chamfer, 1.8 mm tall and 2.0 mm deep, runs down to
+  the wall at z 62.0 (a slightly rounded line). Its flanks in plan are rounded too (about 0.6 mm
+  at the root, 0.9 mm at the outer corner); the generator does not build those roundings.
 
 ## Female end (F32), about 32 mm deep (rim z 73.5, socket floor about z 41)
 - Socket: diameter 38.2 (r 19.1) = 0.2 mm radial clearance over the male wall
@@ -32,6 +36,13 @@ is arbitrary (3-fold symmetry, 120 deg period). Z values are the STL's own Z.
 - Lug seating check: with the male tip at about z 43.6 the lug band lands at z 46.6 to 52.7,
   inside the slot band. Consistent.
 
+- Twist relief (CONFIRMED by slicing at 1 deg): above the slot the roof is a cone from r 21.1 at the
+  slot top down to the socket radius about 1.2 mm higher (slope 0.6), over the slot and the ridge.
+  The channel's side wall on the slot side is bevelled along its socket edge, about 1.2 mm along the
+  socket and 1.8 mm across the wall (starts about 4 deg before the wall). Over the last 3.5 mm above
+  the roof the bevel fans out to about 3.2 mm along the socket (the corner the user pointed out in a
+  screenshot of the original). The generator builds all three.
+
 ## Hose end (H46 example), about 34 mm long (z 0 to 34)
 - Outer diameter 61.5 (r 30.75)
 - Bore: diameter 50.4 at the open end tapering to 46.5, then a short shoulder down to the
@@ -40,4 +51,4 @@ is arbitrary (3-fold symmetry, 120 deg period). Z values are the STL's own Z.
 ## Not yet extracted
 - Detent ridge profile in z (flat or chamfered ends) and exact angles (finer slicing)
 - Lug tip chamfer (about 3 mm above the lug band)
-- Grip ribs, slip ring (the swivel part), text recesses
+- Grip ribs of the originals (the generator uses 24 ribs of 0.8 x 1.6 mm as its own design), slip ring (the swivel part), text recesses

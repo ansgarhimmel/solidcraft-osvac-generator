@@ -1,0 +1,23 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "hose_style": "taper",
+    "coupling_end": "female",
+    "grip": "ribbed"
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 37384.0815
+      }
+    },
+    "tolerance": 0.0001,
+    "reply": {
+      "result": {
+        "name": "H46F32"
+      }
+    }
+  }
+}

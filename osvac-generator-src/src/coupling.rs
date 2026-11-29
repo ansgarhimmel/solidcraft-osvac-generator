@@ -18,7 +18,8 @@ pub const SHARED: &[(&str, &str, &str)] = &[
     ("neo_male_r", "18.9 mm", ""),
     ("neo_lug_r", "20.9 mm", ""),
     ("neo_lug_sweep", "28 deg", ""),
-    ("neo_lug_height", "6 mm", ""),
+    ("neo_lug_flat", "5.2 mm", ""),
+    ("neo_lug_chamfer", "1.8 mm", ""),
     ("neo_lug_from_tip", "3 mm", ""),
     ("neo_male_length", "32 mm", ""),
     ("neo_female_depth", "33.5 mm", ""),
@@ -29,6 +30,14 @@ pub const SHARED: &[(&str, &str, &str)] = &[
     ("neo_ridge_sweep", "5 deg", ""),
     ("neo_ridge_interference", "0.2 mm", ""),
     ("neo_lead_in", "0.8 mm", ""),
+    ("neo_roof_slope", "0.6", "none"),
+    ("neo_twist_chamfer_t", "1.2 mm", ""),
+    ("neo_twist_chamfer_r", "1.8 mm", ""),
+    ("neo_twist_foot_t", "3.2 mm", ""),
+    ("neo_twist_foot_h", "3.5 mm", ""),
+    ("neo_grip_count", "24", "none"),
+    ("neo_grip_height", "0.8 mm", ""),
+    ("neo_grip_width", "1.6 mm", ""),
 ];
 
 // The same dimensions as numbers, for the planners' structural decisions (which points coincide,
@@ -96,18 +105,20 @@ impl Frame {
 pub struct Names {
     pub inst: String,
     pub frame: Frame,
+    /// Whether the outside carries grip ribs.
+    pub grip: bool,
 }
 
 impl Names {
     pub fn new(inst: &str) -> Names {
-        let n = Names { inst: inst.to_string(), frame: Frame::upright("") };
+        let n = Names { inst: inst.to_string(), frame: Frame::upright(""), grip: false };
         let x = n.p("x");
         Names { frame: Frame::upright(&x), ..n }
     }
 
     /// The same adapter, building in another frame.
     pub fn in_frame(&self, frame: Frame) -> Names {
-        Names { inst: self.inst.clone(), frame }
+        Names { inst: self.inst.clone(), frame, grip: self.grip }
     }
 
     pub fn p(&self, short: &str) -> String {
@@ -120,6 +131,25 @@ impl Names {
 
     fn axis(&self) -> Value {
         json!({"origin": self.origin(), "dir": self.frame.dir})
+    }
+
+    /// A sketch plane across the axis `z` along it, for a profile that is extruded along the axis.
+    /// x runs along the radius turned by `deg`; y is the way the angle grows times `turn`, so the
+    /// plane's normal is the axis times `turn`.
+    fn plane_across(&self, deg: f64, turn: f64, z: &str) -> Value {
+        let d = self.frame.dir;
+        let e = self.frame.radial_at(deg);
+        let c = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+        let origin: Vec<Value> = (0..3)
+            .map(|i| {
+                let o = match &self.frame.origin[i] {
+                    Value::String(s) => s.clone(),
+                    v => format!("{} mm", v),
+                };
+                json!(format!("({o}) + ({:.12}) * ({z})", d[i]))
+            })
+            .collect();
+        json!({"origin": origin, "x_dir": e, "y_dir": [c[0] * turn, c[1] * turn, c[2] * turn]})
     }
 
     /// The sketch plane for a profile: x along the radius turned by `deg`, y against the axis.
@@ -168,8 +198,14 @@ pub fn revolve_profile(plan: &mut Vec<Cmd>, n: &Names, part: &str, op: &str, bod
 
 /// A rectangle (r0..r1, z0..z1) revolved by the `sweep` expression, centred on `centre_deg`.
 fn revolve_sector(plan: &mut Vec<Cmd>, n: &Names, name: &str, centre_deg: f64, sweep: &str, r: (&str, &str), z: (&str, &str), op: &str) {
+    let rect = [(r.0, z.0), (r.1, z.0), (r.1, z.1), (r.0, z.1)];
+    revolve_sector_poly(plan, n, name, centre_deg, sweep, &rect, op);
+}
+
+/// A polygon of (radius, axial) expressions revolved by the `sweep` expression, centred on `centre_deg`.
+fn revolve_sector_poly(plan: &mut Vec<Cmd>, n: &Names, name: &str, centre_deg: f64, sweep: &str, pts: &[(&str, &str)], op: &str) {
     let plane = n.plane(centre_deg);
-    let rect = json!([[r.0, neg(z.0)], [r.1, neg(z.0)], [r.1, neg(z.1)], [r.0, neg(z.1)]]);
+    let rect: Vec<Value> = pts.iter().map(|(r, z)| json!([r, neg(z)])).collect();
     plan.push(("sketch.create", json!({"plane": plane, "name": format!("{name} sketch")})));
     plan.push(("sketch.line", json!({"points": rect, "closed": true})));
     plan.push(("sketch.finish", json!({})));
@@ -177,7 +213,21 @@ fn revolve_sector(plan: &mut Vec<Cmd>, n: &Names, name: &str, centre_deg: f64, s
 }
 
 fn pattern(plan: &mut Vec<Cmd>, n: &Names, features: &[&str], name: &str) {
-    plan.push(("solid.pattern.circular", json!({"features": features, "axis": n.axis(), "count": "neo_sectors", "name": name})));
+    pattern_count(plan, n, features, name, "neo_sectors");
+}
+
+fn pattern_count(plan: &mut Vec<Cmd>, n: &Names, features: &[&str], name: &str, count: &str) {
+    plan.push(("solid.pattern.circular", json!({"features": features, "axis": n.axis(), "count": count, "name": name})));
+}
+
+/// Straight ribs along the outside of a cylinder of radius `r_out` between the axial positions
+/// `z0` and `z1`, for a grip. One rib is revolved, then patterned round the axis.
+pub fn grip_ribs(plan: &mut Vec<Cmd>, n: &Names, name: &str, r_out: &str, z0: &str, z1: &str) {
+    let inner = format!("{r_out} - 0.3 mm");
+    let outer = format!("{r_out} + neo_grip_height");
+    let sweep = format!("(neo_grip_width / ({r_out})) * 1 rad");
+    revolve_sector(plan, n, name, 0.0, &sweep, (&inner, &outer), (z0, z1), "join");
+    pattern_count(plan, n, &[name], &format!("{name}s"), "neo_grip_count");
 }
 
 /// Which end of an adapter a coupling is: the tag names its parameters and features, `dir` is +1
@@ -216,12 +266,18 @@ impl Site {
 /// Bayonet lugs near the tip of a male coupling. `z_end` names the parameter holding the tip.
 pub fn male_lugs(plan: &mut Vec<Cmd>, n: &Names, site: Site, z_end: &str) {
     let top = site.param(n, "lug_top");
-    let bottom = site.param(n, "lug_bottom");
+    let foot = site.param(n, "lug_foot");
+    let full = site.param(n, "lug_full");
     let back = if site.dir > 0.0 { "-" } else { "+" };
     add_param(plan, &top, &format!("{z_end} {back} neo_lug_from_tip"));
-    add_param(plan, &bottom, &format!("{top} {back} neo_lug_height"));
+    add_param(plan, &full, &format!("{top} {back} neo_lug_flat"));
+    add_param(plan, &foot, &format!("{full} {back} neo_lug_chamfer"));
     let name = site.feature(n, "Lug");
-    revolve_sector(plan, n, &name, site.angle(LUG_CENTRE_DEG), "neo_lug_sweep", ("neo_male_r - 0.5 mm", "neo_lug_r"), (&bottom, &top), "join");
+    // The lug is flat at its full radius up to its top edge; towards the base a chamfer brings it
+    // back down to the wall of the coupling, so it prints without support with the tip up.
+    let root = "neo_male_r - 0.5 mm";
+    let profile = [(root, foot.as_str()), ("neo_male_r", foot.as_str()), ("neo_lug_r", full.as_str()), ("neo_lug_r", top.as_str()), (root, top.as_str())];
+    revolve_sector_poly(plan, n, &name, site.angle(LUG_CENTRE_DEG), "neo_lug_sweep", &profile, "join");
     pattern(plan, n, &[&name], &site.feature(n, "Lugs"));
 }
 
@@ -250,5 +306,50 @@ pub fn female_pockets(plan: &mut Vec<Cmd>, n: &Names, site: Site, z_base: &str, 
     let ridge_in = "neo_lug_r - neo_ridge_interference";
     let ridge_out = format!("{pocket_r} + 0.2 mm");
     revolve_sector(plan, n, &ridge, site.angle(RIDGE_CENTRE_DEG), "neo_ridge_sweep", (ridge_in, &ridge_out), (&band0, &band1), "join");
-    pattern(plan, n, &[&channel, &slot, &ridge], &site.feature(n, "Pockets"));
+
+    // The lug is a little taller than the slot, so above the slot the roof is relieved with a cone
+    // that gives its top edge room to turn into the slot (the reference parts have the same ramp).
+    let relief = site.feature(n, "Roof relief");
+    let rise = format!("{band1} {s} neo_roof_slope * ({pocket_r} - ({inner}))");
+    let cone = [(inner.as_str(), band1.as_str()), (pocket_r.as_str(), band1.as_str()), (inner.as_str(), rise.as_str())];
+    revolve_sector_poly(plan, n, &relief, site.angle(SLOT_CENTRE_DEG), "neo_slot_sweep", &cone, "cut");
+
+    // Where the channel meets the slot, the edge of its side wall on the socket is bevelled so the
+    // lug's leading edge does not catch on it while twisting. The bevel is a triangle across the
+    // axis cut up to the rim. Towards the slot roof it widens (the reference parts have the bevel
+    // fan out over the last few millimetres), a loft from a wide triangle at the roof to the
+    // regular one.
+    let socket = format!("neo_male_r + {clearance}");
+    let h = format!("{channel_sweep} / 2");
+    let corner = |plan: &mut Vec<Cmd>, name: &str, z: &str, along: &str| {
+        let step = format!("(({along}) / ({socket})) * 1 rad");
+        let tri: Vec<Value> = [
+            (format!("({socket}) * cos({h})"), format!("-({socket}) * sin({h})")),
+            (format!("({socket}) * cos({h} + {step})"), format!("-({socket}) * sin({h} + {step})")),
+            (format!("({socket} + neo_twist_chamfer_r) * cos({h})"), format!("-({socket} + neo_twist_chamfer_r) * sin({h})")),
+        ]
+        .iter()
+        .map(|(x, y)| json!([x, y]))
+        .collect();
+        plan.push(("sketch.create", json!({"plane": n.plane_across(site.angle(LUG_CENTRE_DEG), site.dir, z), "name": name})));
+        plan.push(("sketch.line", json!({"points": tri, "closed": true})));
+        plan.push(("sketch.finish", json!({})));
+    };
+    let bevel = site.feature(n, "Twist chamfer");
+    let foot = site.feature(n, "Twist chamfer foot");
+    let band_top = format!("{band1} {s} neo_twist_foot_h");
+    let (foot_wide, foot_narrow, bevel_sketch) = (format!("{foot} wide sketch"), format!("{foot} narrow sketch"), format!("{bevel} sketch"));
+    corner(plan, &foot_wide, &band1, "neo_twist_foot_t");
+    corner(plan, &foot_narrow, &band_top, "neo_twist_chamfer_t");
+    plan.push(("solid.loft", json!({"sections": [{"sketch": foot_wide}, {"sketch": foot_narrow}], "operation": "cut", "name": foot})));
+    corner(plan, &bevel_sketch, &band_top, "neo_twist_chamfer_t");
+    let reach = if site.dir > 0.0 { format!("{z_rim} - ({band_top}) + 1 mm") } else { format!("({band_top}) - {z_rim} + 1 mm") };
+    plan.push(("solid.extrude", json!({"sketch": bevel_sketch, "distance": reach, "operation": "cut", "name": bevel})));
+    pattern(plan, n, &[&channel, &slot, &ridge, &relief, &foot, &bevel], &site.feature(n, "Pockets"));
+
+    if n.grip {
+        let r_out = format!("{pocket_r} + {}", n.p("wall"));
+        let (lo, hi) = (format!("{z_base} {s} 4 mm"), format!("{z_rim} {} 1.5 mm", if site.dir > 0.0 { "-" } else { "+" }));
+        grip_ribs(plan, n, &site.feature(n, "Grip rib"), &r_out, &lo, &hi);
+    }
 }

@@ -2,7 +2,7 @@
   "entry": "adapter",
   "params": {"adapter_type": "hose_coupling", "hose_style": "thread"},
   "expect": {
-    "model": {"body_count": 1, "total": {"volume_mm3": 36562.2027}},
+    "model": {"body_count": 1, "total": {"volume_mm3": 36448.2473}},
     "reply": {"result": {"name": "H46F32"}},
     "tolerance": 2e-5
   }

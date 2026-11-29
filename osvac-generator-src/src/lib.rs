@@ -69,7 +69,9 @@ where
     let (inst, copy) = unique_instance(&sanitize(&label), &existing);
     let body = if copy > 1 && custom.is_none() { format!("{label} ({copy})") } else { label };
     let has = |n: &str| existing.iter().any(|e| e == n);
-    let plan = plan(&coupling::Names::new(&inst), &body, free_x(radius)?, &has)?;
+    let mut names = coupling::Names::new(&inst);
+    names.grip = p["grip"].as_str() == Some("ribbed");
+    let plan = plan(&names, &body, free_x(radius)?, &has)?;
     run(&plan)?;
     Ok(json!({"adapter_type": kind, "name": body, "parameters": inst, "commands": plan.len()}).to_string())
 }

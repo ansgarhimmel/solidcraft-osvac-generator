@@ -17,6 +17,8 @@
       "sketch.circle.center",
       "sketch.finish",
       "solid.revolve",
+      "solid.extrude",
+      "solid.loft",
       "solid.coil",
       "solid.cylinder",
       "solid.pattern.circular"
@@ -666,6 +668,7 @@
             "grip": {
               "type": "string",
               "title": "Outside grip",
+              "description": "Ribbed adds 24 straight ribs, 0.8 mm high, along the hose socket and the outside of female couplings.",
               "default": "smooth",
               "oneOf": [
                 {

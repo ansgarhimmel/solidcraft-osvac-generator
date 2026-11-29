@@ -212,6 +212,10 @@ pub fn plan(h: &Hose, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) -> 
             "name": format!("{} Thread", n.inst),
         })));
     }
+    if n.grip {
+        // Ribs along the hose socket; the coupling zone has its own when it is female.
+        grip_ribs(&mut cmds, n, &format!("{} Hose grip rib", n.inst), &r_hose, "3 mm", &format!("{depth} - 3 mm"));
+    }
     match h.end {
         End::Male => male_lugs(&mut cmds, n, Site::ONLY, &z_end),
         End::Female => female_pockets(&mut cmds, n, Site::ONLY, &z_base, &z_end, &clearance),
