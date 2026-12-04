@@ -1,9 +1,9 @@
-//! The osVAC neo 32 mm bayonet coupling, from `coupling-dimensions.md`.
+//! The osVAC neo bayonet coupling, from `coupling-dimensions.md`.
 //!
 //! Every adapter is a revolved body about world Z. A sketch's x is the radius and its y is -z
 //! (the XZ plane's convention). Sketch points and revolve angles are expressions over named
 //! parameters, so the finished design follows a parameter change. The coupling's own dimensions
-//! are shared `neo_*` parameters, created once per design.
+//! are shared `neo_*` parameters, created once per design (`neo<size>_*` for sizes other than 32).
 
 use serde_json::{Value, json};
 
@@ -42,24 +42,138 @@ pub const SHARED: &[(&str, &str, &str)] = &[
 
 // The same dimensions as numbers, for the planners' structural decisions (which points coincide,
 // whether a cone is needed). The drawn geometry uses the `neo_*` parameters above.
-pub const BORE_R: f64 = 16.0;
-pub const MALE_R: f64 = 18.9;
-pub const LUG_R: f64 = 20.9;
 pub const MALE_LENGTH: f64 = 32.0;
 pub const FEMALE_DEPTH: f64 = 33.5;
 pub const FEMALE_FLOOR: f64 = 1.0;
 pub const LEAD_IN: f64 = 0.8;
 
+/// Wall of a male coupling, bore to outside, and how far its lugs stand proud: the same for every
+/// size (checked on the 32 and 52 mm reference meshes). Axial dimensions do not change with size.
+const MALE_WALL: f64 = 2.9;
+const LUG_PROUD: f64 = 2.0;
+/// The lug radius of the 32 mm coupling. The angles of the bayonet are arcs of constant length, so
+/// at other sizes they shrink in proportion to this over the lug radius.
+const LUG_REF_R: f64 = 20.9;
+
+thread_local! {
+    static SIZE: std::cell::Cell<f64> = const { std::cell::Cell::new(32.0) };
+}
+
+/// The coupling sizes of the osVAC neo system (the bore's diameter in mm).
+pub const SIZES: [f64; 6] = [25.0, 32.0, 36.0, 40.0, 50.0, 52.0];
+
+/// Sets the coupling size (the bore's diameter in mm) the planners work with.
+pub fn set_size(d: f64) {
+    SIZE.with(|s| s.set(d));
+}
+
+pub fn size() -> f64 {
+    SIZE.with(|s| s.get())
+}
+
+/// Runs `f` with the planners working at coupling size `d`, then puts the size back.
+pub fn with_size<R>(d: f64, f: impl FnOnce() -> R) -> R {
+    let before = size();
+    set_size(d);
+    let r = f();
+    set_size(before);
+    r
+}
+
+/// The size as it appears in names: `32`.
+pub fn size_label() -> String {
+    format!("{}", size().round() as i64)
+}
+
+pub fn bore_r() -> f64 {
+    size() / 2.0
+}
+
+pub fn male_r() -> f64 {
+    bore_r() + MALE_WALL
+}
+
+pub fn lug_r() -> f64 {
+    male_r() + LUG_PROUD
+}
+
+/// The factor the 32 mm coupling's angles shrink by at this size.
+fn arc_scale() -> f64 {
+    if (lug_r() - LUG_REF_R).abs() < 1e-9 { 1.0 } else { LUG_REF_R / lug_r() }
+}
+
 /// Outer radius of a female coupling: the pocket radius plus a wall.
 pub fn female_outer_r(clearance: f64, wall: f64) -> f64 {
-    LUG_R + clearance + wall
+    lug_r() + clearance + wall
 }
 
 // Centre angle of each sector feature, counter-clockwise from +X seen from +Z. Each feature is
-// revolved symmetrically about its centre, so its sweep is a parameter and its centre is not.
-const LUG_CENTRE_DEG: f64 = 14.0;
-const SLOT_CENTRE_DEG: f64 = -18.5;
-const RIDGE_CENTRE_DEG: f64 = -4.5;
+// revolved symmetrically about its centre, so its sweep is a parameter and its centre is not. The
+// lug's centre stays; the others keep their arc distance from it.
+fn lug_centre_deg() -> f64 {
+    14.0
+}
+fn slot_centre_deg() -> f64 {
+    14.0 + (-18.5 - 14.0) * arc_scale()
+}
+fn ridge_centre_deg() -> f64 {
+    14.0 + (-4.5 - 14.0) * arc_scale()
+}
+
+/// The `neo_` prefix the shared parameters carry at this size.
+fn prefix() -> String {
+    if (size() - 32.0).abs() < 1e-9 { "neo_".to_string() } else { format!("neo{}_", size().round() as i64) }
+}
+
+/// Renames the shared parameters in a command's JSON for the current size: the planners write
+/// `neo_*` everywhere, the host sees `neo<size>_*` for sizes other than 32. Names that a planner
+/// already wrote out in full (`neo50_*`, and `neo32_*` for the 32 mm coupling) are kept, so an
+/// adapter can have couplings of several sizes.
+pub fn localize(json: &str) -> String {
+    let own = rename(json, &prefix());
+    own.replace("neo32_", "neo_")
+}
+
+/// The commands pushed by `f` work at coupling size `d`: the size is set while it runs, and the
+/// `neo_*` names of its commands are written out for that size.
+pub fn scoped(plan: &mut Vec<Cmd>, d: f64, f: impl FnOnce(&mut Vec<Cmd>)) {
+    let start = plan.len();
+    let pre = with_size(d, || {
+        f(plan);
+        format!("neo{}_", size_label())
+    });
+    for cmd in &mut plan[start..] {
+        if let Ok(v) = serde_json::from_str(&rename(&cmd.1.to_string(), &pre)) {
+            cmd.1 = v;
+        }
+    }
+}
+
+/// `json` with every shared `neo_*` parameter name under the prefix `pre`.
+fn rename(json: &str, pre: &str) -> String {
+    if pre == "neo_" {
+        return json.to_string();
+    }
+    let bytes = json.as_bytes();
+    let ident = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    let mut out = String::with_capacity(json.len() + 32);
+    let mut i = 0;
+    while i < json.len() {
+        if json[i..].starts_with("neo_") && (i == 0 || !ident(bytes[i - 1])) {
+            let end = json[i..].find(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_')).map_or(json.len(), |k| i + k);
+            if SHARED.iter().any(|&(name, _, _)| name == &json[i..end]) {
+                out.push_str(pre);
+                out.push_str(&json[i + 4..end]);
+                i = end;
+                continue;
+            }
+        }
+        let ch = json[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum End {
@@ -163,8 +277,20 @@ impl Names {
 
 /// `parameters.add` for every shared parameter the design does not have yet.
 pub fn add_shared(plan: &mut Vec<Cmd>, existing: &dyn Fn(&str) -> bool) {
+    let pre = prefix();
+    let k = arc_scale();
     for &(name, expr, unit) in SHARED {
-        if !existing(name) {
+        if !existing(&format!("{pre}{}", &name[4..])) {
+            // What depends on the coupling's size.
+            let expr = match name {
+                "neo_bore_r" => format!("{} mm", bore_r()),
+                "neo_male_r" => format!("neo_bore_r + {MALE_WALL} mm"),
+                "neo_lug_r" => format!("neo_male_r + {LUG_PROUD} mm"),
+                "neo_lug_sweep" => format!("{} deg", 28.0 * k),
+                "neo_slot_sweep" => format!("{} deg", 37.0 * k),
+                "neo_ridge_sweep" => format!("{} deg", 5.0 * k),
+                _ => expr.to_string(),
+            };
             let mut args = json!({"name": name, "expression": expr});
             if unit == "none" {
                 args["unit"] = json!("");
@@ -288,7 +414,7 @@ pub fn male_lugs(plan: &mut Vec<Cmd>, n: &Names, site: Site, z_end: &str) {
     // back down to the wall of the coupling, so it prints without support with the tip up.
     let root = "neo_male_r - 0.5 mm";
     let profile = [(root, foot.as_str()), ("neo_male_r", foot.as_str()), ("neo_lug_r", full.as_str()), ("neo_lug_r", top.as_str()), (root, top.as_str())];
-    revolve_sector_poly(plan, n, &name, site.angle(LUG_CENTRE_DEG), "neo_lug_sweep", &profile, "join");
+    revolve_sector_poly(plan, n, &name, site.angle(lug_centre_deg()), "neo_lug_sweep", &profile, "join");
     pattern(plan, n, &[&name], &site.feature(n, "Lugs"));
     plan.push((ROUND_LUGS, json!({"body": n.body, "dir": n.frame.dir, "name": format!("{} Lug rounding", n.inst)})));
 }
@@ -345,19 +471,19 @@ pub fn female_pockets(plan: &mut Vec<Cmd>, n: &Names, site: Site, z_base: &str, 
     let channel = site.feature(n, "Channel");
     let slot = site.feature(n, "Slot");
     let ridge = site.feature(n, "Ridge");
-    revolve_sector(plan, n, &channel, site.angle(LUG_CENTRE_DEG), &channel_sweep, (&inner, &pocket_r), (&band0, &top), "cut");
-    revolve_sector(plan, n, &slot, site.angle(SLOT_CENTRE_DEG), "neo_slot_sweep", (&inner, &pocket_r), (&band0, &band1), "cut");
+    revolve_sector(plan, n, &channel, site.angle(lug_centre_deg()), &channel_sweep, (&inner, &pocket_r), (&band0, &top), "cut");
+    revolve_sector(plan, n, &slot, site.angle(slot_centre_deg()), "neo_slot_sweep", (&inner, &pocket_r), (&band0, &band1), "cut");
     // The detent ridge narrows the way between slot and channel to a little under the lug radius.
     let ridge_in = "neo_lug_r - neo_ridge_interference";
     let ridge_out = format!("{pocket_r} + 0.2 mm");
-    revolve_sector(plan, n, &ridge, site.angle(RIDGE_CENTRE_DEG), "neo_ridge_sweep", (ridge_in, &ridge_out), (&band0, &band1), "join");
+    revolve_sector(plan, n, &ridge, site.angle(ridge_centre_deg()), "neo_ridge_sweep", (ridge_in, &ridge_out), (&band0, &band1), "join");
 
     // The lug is a little taller than the slot, so above the slot the roof is relieved with a cone
     // that gives its top edge room to turn into the slot (the reference parts have the same ramp).
     let relief = site.feature(n, "Roof relief");
     let rise = format!("{band1} {s} neo_roof_slope * ({pocket_r} - ({inner}))");
     let cone = [(inner.as_str(), band1.as_str()), (pocket_r.as_str(), band1.as_str()), (inner.as_str(), rise.as_str())];
-    revolve_sector_poly(plan, n, &relief, site.angle(SLOT_CENTRE_DEG), "neo_slot_sweep", &cone, "cut");
+    revolve_sector_poly(plan, n, &relief, site.angle(slot_centre_deg()), "neo_slot_sweep", &cone, "cut");
 
     // Where the channel meets the slot, the edge of its side wall on the socket is bevelled so the
     // lug's leading edge does not catch on it while twisting. The bevel is a triangle across the
@@ -376,7 +502,7 @@ pub fn female_pockets(plan: &mut Vec<Cmd>, n: &Names, site: Site, z_base: &str, 
         .iter()
         .map(|(x, y)| json!([x, y]))
         .collect();
-        plan.push(("sketch.create", json!({"plane": n.plane_across(site.angle(LUG_CENTRE_DEG), site.dir, z), "name": name})));
+        plan.push(("sketch.create", json!({"plane": n.plane_across(site.angle(lug_centre_deg()), site.dir, z), "name": name})));
         plan.push(("sketch.line", json!({"points": tri, "closed": true})));
         plan.push(("sketch.finish", json!({})));
     };

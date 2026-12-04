@@ -2,7 +2,7 @@
   "id": "osvac-generator",
   "name": "osVAC Adapter Generator",
   "version": "0.1.0",
-  "description": "Generates printable osVAC neo 32 mm vacuum hose adapters: hose, coupling, tool port, blast gate, swivel and cap.",
+  "description": "Generates printable osVAC neo vacuum hose adapters: hose, coupling, tool port, blast gate, swivel and cap.",
   "capabilities": [
     "commands@0.2"
   ],
@@ -90,11 +90,92 @@
               "default": "",
               "description": "Body name. Empty gives an automatic one such as H46F32."
             },
+            "coupling_size": {
+              "type": "string",
+              "title": "Coupling size",
+              "default": "32",
+              "x-solidcraft-section": "Coupling",
+              "description": "The osVAC neo system's size: the coupling's bore in mm. The bayonet keeps its depth and arc length at every size; walls and lugs keep their thickness. Every coupling end of the adapter has this size; a straight extender can have another size on end B (a reducer).",
+              "oneOf": [
+                {
+                  "const": "25",
+                  "title": "25 mm"
+                },
+                {
+                  "const": "32",
+                  "title": "32 mm"
+                },
+                {
+                  "const": "36",
+                  "title": "36 mm"
+                },
+                {
+                  "const": "40",
+                  "title": "40 mm"
+                },
+                {
+                  "const": "50",
+                  "title": "50 mm"
+                },
+                {
+                  "const": "52",
+                  "title": "52 mm"
+                }
+              ]
+            },
+            "coupling_size_b": {
+              "type": "string",
+              "title": "End B size",
+              "default": "same",
+              "x-solidcraft-section": "Coupling",
+              "description": "Coupling size of end B of a straight extender. A different size makes a reducer: the body keeps the larger end's outer radius with a 45 degree cone down to the smaller one, and the bore changes size in a 45 degree cone at the start of the run (the length must be at least the difference of the two bore radii).",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "coupling_coupling"
+                  },
+                  {
+                    "field": "shape",
+                    "eq": "straight"
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "same",
+                  "title": "Same as end A"
+                },
+                {
+                  "const": "25",
+                  "title": "25 mm"
+                },
+                {
+                  "const": "32",
+                  "title": "32 mm"
+                },
+                {
+                  "const": "36",
+                  "title": "36 mm"
+                },
+                {
+                  "const": "40",
+                  "title": "40 mm"
+                },
+                {
+                  "const": "50",
+                  "title": "50 mm"
+                },
+                {
+                  "const": "52",
+                  "title": "52 mm"
+                }
+              ]
+            },
             "coupling_end": {
               "type": "string",
               "title": "Coupling end",
               "default": "female",
-              "x-solidcraft-section": "Coupling",
               "description": "For a cap or plug: female closes a male coupling, male plugs a female one.",
               "x-solidcraft-visible-when": {
                 "field": "adapter_type",
@@ -107,11 +188,11 @@
               "oneOf": [
                 {
                   "const": "male",
-                  "title": "Male (M32)"
+                  "title": "Male"
                 },
                 {
                   "const": "female",
-                  "title": "Female (F32)"
+                  "title": "Female"
                 }
               ]
             },
@@ -119,7 +200,6 @@
               "type": "string",
               "title": "End A",
               "default": "male",
-              "x-solidcraft-section": "Coupling",
               "x-solidcraft-visible-when": {
                 "field": "adapter_type",
                 "in": [
@@ -130,11 +210,11 @@
               "oneOf": [
                 {
                   "const": "male",
-                  "title": "Male (M32)"
+                  "title": "Male"
                 },
                 {
                   "const": "female",
-                  "title": "Female (F32)"
+                  "title": "Female"
                 }
               ]
             },
@@ -152,11 +232,11 @@
               "oneOf": [
                 {
                   "const": "male",
-                  "title": "Male (M32)"
+                  "title": "Male"
                 },
                 {
                   "const": "female",
-                  "title": "Female (F32)"
+                  "title": "Female"
                 }
               ]
             },
@@ -210,11 +290,11 @@
               "oneOf": [
                 {
                   "const": "male",
-                  "title": "Male (M32)"
+                  "title": "Male"
                 },
                 {
                   "const": "female",
-                  "title": "Female (F32)"
+                  "title": "Female"
                 }
               ]
             },
@@ -700,7 +780,7 @@
               "minimum": 2,
               "maximum": 60,
               "unit": "mm",
-              "description": "Cone from the hose bore down to the 32 mm coupling bore.",
+              "description": "Cone from the hose bore down to the coupling bore.",
               "x-solidcraft-visible-when": {
                 "any": [
                   {
@@ -877,11 +957,11 @@
               "oneOf": [
                 {
                   "const": "male",
-                  "title": "Male (M32)"
+                  "title": "Male"
                 },
                 {
                   "const": "female",
-                  "title": "Female (F32)"
+                  "title": "Female"
                 },
                 {
                   "const": "hose",
@@ -901,11 +981,11 @@
               "oneOf": [
                 {
                   "const": "male",
-                  "title": "Male (M32)"
+                  "title": "Male"
                 },
                 {
                   "const": "female",
-                  "title": "Female (F32)"
+                  "title": "Female"
                 },
                 {
                   "const": "hose",

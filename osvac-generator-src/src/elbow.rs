@@ -37,12 +37,12 @@ impl Elbow {
 
     /// The part's automatic name, e.g. M32F32-90.
     pub fn label(&self) -> String {
-        format!("{}32{}32-{}", self.a.letter(), self.b.letter(), self.angle.round() as i64)
+        format!("{}{s}{}{s}-{}", self.a.letter(), self.b.letter(), self.angle.round() as i64, s = size_label())
     }
 
     fn outer(&self, e: End) -> f64 {
         match e {
-            End::Male => MALE_R,
+            End::Male => male_r(),
             End::Female => female_outer_r(self.clearance, self.wall),
         }
     }
@@ -92,7 +92,7 @@ pub fn plan(e: &Elbow, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) ->
     add_param(&mut cmds, &b_base, &format!("{length} + {b_cone}"));
     add_param(&mut cmds, &b_tip, &format!("{b_base} + {b_len}"));
 
-    let ctx = Ctx { lead: if e.chamfers { LEAD_IN } else { 0.0 }, socket: MALE_R + e.clearance, r_socket: r_socket.clone() };
+    let ctx = Ctx { lead: if e.chamfers { LEAD_IN } else { 0.0 }, socket: male_r() + e.clearance, r_socket: r_socket.clone() };
     let spec_a = EndSpec { kind: e.a, r: ra, r_e: a_r.clone(), len: zone(e.a).1, len_e: a_len.clone() };
     let spec_b = EndSpec { kind: e.b, r: rb, r_e: b_r.clone(), len: zone(e.b).1, len_e: b_len.clone() };
     let zr0_n = spec_a.len + cone_a;
@@ -105,7 +105,7 @@ pub fn plan(e: &Elbow, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) ->
     a_end(&mut p, &ctx, &spec_a);
     a_rise(&mut p, rm, &r_mid, zr0_n, &zr0, &spec_a, cone_a > 0.0);
     push(&mut p, rm, zr1_n, &r_mid, &zr1);
-    push(&mut p, BORE_R, zr1_n, "neo_bore_r", &zr1);
+    push(&mut p, bore_r(), zr1_n, "neo_bore_r", &zr1);
     a_close(&mut p, &ctx, &spec_a);
     revolve_profile(&mut cmds, n, "leg A", "new", Some(body), &expressions(p)?);
     let site_a = Site { tag: "A", dir: -1.0 };
@@ -132,7 +132,7 @@ pub fn plan(e: &Elbow, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) ->
     push(&mut q, rm, e.length, &r_mid, &length);
     transition(&mut q, rm, &r_mid, e.length, &length, &spec_b, zb_n, &b_base, cone_b > 0.0);
     b_end(&mut q, &ctx, &spec_b, zb_n, &b_base, z_end_n, &b_tip);
-    push(&mut q, BORE_R, 0.0, "neo_bore_r", "neo_zero");
+    push(&mut q, bore_r(), 0.0, "neo_bore_r", "neo_zero");
     revolve_profile(&mut cmds, &n_b, "leg B", "join", None, &expressions(q)?);
     let site_b = Site { tag: "B", dir: 1.0 };
     end_features(&mut cmds, &n_b, site_b, e.b, &b_base, &b_tip, &clearance);

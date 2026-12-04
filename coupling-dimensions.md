@@ -50,6 +50,31 @@ is arbitrary (3-fold symmetry, 120 deg period). Z values are the STL's own Z.
 - Bore: diameter 50.4 at the open end tapering to 46.5, then a short shoulder down to the
   32 mm bore (z 34 to 40)
 
+## Other coupling sizes (25, 36, 40, 50, 52 mm)
+
+Source: the upstream Fusion 360 master (`osVACneoMaster`, parameters `FemaleDiameterInner`,
+`MaleDiameterInner`, `MaleMaterialWidth`, `FemaleMaterialWidth`, `MaleFemaleGapSize`,
+`GeneralBayonetNoseWidth`; the parameter names are readable, the values are not) and the 52 mm
+reference meshes (`52mm-Files/F52H52.stl`, `H52M52_slip_ring_03mm.stl`), sliced at 0.5 deg.
+The whole coupling is one design driven by the bore diameter D:
+- Bore r = D/2, male wall r = D/2 + 2.9, lug r = male wall + 2.0, socket r = male wall + 0.2,
+  pocket r = socket + 2.0, female outer r = socket + 5.4. Checked at D = 32 and 52.
+- Axial dimensions do not change with D: male tip, lug band, female rim, floor, slot band (z 46.7
+  to 52.5 in mesh coordinates) are the same on the 32 and 52 mm meshes.
+- Every angle is an arc of constant length (the nose width is linear). Measured: channel 29 deg at
+  r 21.1 and 20 deg at r 31.1 (10.7 and 10.9 mm), full pocket 65.5 deg and 44 deg (24.1 and
+  23.9 mm). The generator scales the lug, slot and ridge sweeps and the slot and ridge centres'
+  distance from the lug by 20.9 / lug r; the lug's own centre stays.
+- Sizes offered: 25, 32, 36, 40, 50 and 52 mm. 25 is the size the upstream documentation
+  recommends for hand tools. Only 32 and 52 were measured; the others follow the same rules.
+- Reducer: a straight extender may have a different size on end B (`coupling_size_b`). The body
+  keeps the larger end's outer radius, with the existing 45 degree cone down to the smaller end;
+  the bore changes size in a 45 degree cone at the start of the run (so the length must be at least
+  the difference of the bore radii), or in a step without chamfers. Not yet printed or checked
+  against a reference. Elbows, Y/T branches, hoses, swivels and tool ports still have one size.
+  Parameters of a size other than 32 are named `neo<size>_*`, so a design can hold adapters (and
+  the two ends of a reducer) of several sizes.
+
 ## Swivel (F32-H32 reference, user's two-part design, measured from two STL files)
 
 Source: `F32-H32-Bottom.stl` (stem) and `F32-H32-Top.stl` (housing), supplied by the user. Both are

@@ -27,6 +27,8 @@ impl Guest for Plugin {
 }
 
 fn adapter(p: &Value) -> Result<String, PluginError> {
+    let size = parse_size(p, "coupling_size")?.unwrap_or(32.0);
+    coupling::set_size(size);
     let kind = p["adapter_type"].as_str().unwrap_or("hose_coupling");
     match kind {
         "hose_coupling" => {
@@ -45,7 +47,8 @@ fn adapter(p: &Value) -> Result<String, PluginError> {
         }
         "coupling_coupling" => match p["shape"].as_str().unwrap_or("straight") {
             "straight" => {
-                let s = straight::Straight::parse(p);
+                let size_b = parse_size(p, "coupling_size_b")?.unwrap_or(size);
+                let s = straight::Straight::parse(p, size, size_b);
                 build(p, kind, s.label(), s.outer_r(), |n, body, x, has| straight::plan(&s, n, body, x, has).map_err(|m| invalid("length", m)))
             }
             "elbow" => {
@@ -60,6 +63,20 @@ fn adapter(p: &Value) -> Result<String, PluginError> {
         },
         other => Err(PluginError::Unsupported(format!("adapter type `{other}` is not built yet"))),
     }
+}
+
+/// The coupling size in field `field`, or `None` when it is missing or says `same`.
+fn parse_size(p: &Value, field: &str) -> Result<Option<f64>, PluginError> {
+    let size = match &p[field] {
+        Value::String(s) if s.is_empty() || s == "same" => return Ok(None),
+        Value::String(s) => s.parse::<f64>().map_err(|_| invalid(field, format!("`{s}` is not a coupling size")))?,
+        Value::Number(n) => n.as_f64().unwrap_or(32.0),
+        _ => return Ok(None),
+    };
+    if !coupling::SIZES.contains(&size) {
+        return Err(invalid(field, format!("there is no {size} mm coupling; the sizes are {:?}", coupling::SIZES)));
+    }
+    Ok(Some(size))
 }
 
 /// The steps every adapter shares: pick a unique name and parameter prefix, find a free place in
@@ -132,7 +149,7 @@ fn run(plan: &[coupling::Cmd]) -> Result<(), PluginError> {
         if *command == coupling::ROUND_LUGS {
             rounds.push(args);
         } else {
-            commands::run(command, &args.to_string())?;
+            commands::run(command, &coupling::localize(&args.to_string()))?;
         }
     }
     // The lugs are rounded at the end, in one pass over every lug of each body. The rounding is
@@ -157,7 +174,7 @@ fn run(plan: &[coupling::Cmd]) -> Result<(), PluginError> {
         let edges: Value = serde_json::from_str(&reply).map_err(|e| invalid("model.edges", e))?;
         let name = own[0]["name"].as_str().unwrap_or("Lug rounding");
         if let Some((command, args)) = coupling::lug_rounding(&edges, body, &dirs, name) {
-            let _ = commands::run(command, &args.to_string());
+            let _ = commands::run(command, &coupling::localize(&args.to_string()));
         }
     }
     Ok(())

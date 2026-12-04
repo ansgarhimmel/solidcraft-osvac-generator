@@ -58,12 +58,12 @@ impl Port {
 
     /// The part's automatic name: P35F32 for a socket over a 35 mm port, I35F32 for a plug into one.
     pub fn label(&self) -> String {
-        format!("{}{}{}32", if self.into { 'I' } else { 'P' }, self.port_d.round() as i64, self.end.letter())
+        format!("{}{}{}{}", if self.into { 'I' } else { 'P' }, self.port_d.round() as i64, self.end.letter(), size_label())
     }
 
     fn r_coupling(&self) -> f64 {
         match self.end {
-            End::Male => MALE_R,
+            End::Male => male_r(),
             End::Female => female_outer_r(self.clearance, self.wall),
         }
     }
@@ -142,12 +142,12 @@ pub fn plan(s: &Port, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) -> 
         let r_pass = n.p("r_pass");
         let (rp, tin_n) = if s.stop {
             add_param(&mut cmds, &r_pass, &format!("min(neo_bore_r, {r_deep} - {} mm)", LEDGE));
-            let rp = BORE_R.min(rd - LEDGE);
+            let rp = bore_r().min(rd - LEDGE);
             add_param(&mut cmds, &tin, &format!("neo_bore_r - {r_pass}"));
-            (rp, BORE_R - rp)
+            (rp, bore_r() - rp)
         } else {
             add_param(&mut cmds, &tin, &abs_diff(&r_deep, "neo_bore_r"));
-            (rd, (rd - BORE_R).abs())
+            (rd, (rd - bore_r()).abs())
         };
         // The outside always narrows (or widens) to the coupling by a 45 degree cone: a step there
         // would cross the bore's cone, whose radius can exceed the coupling's.
@@ -188,12 +188,12 @@ pub fn plan(s: &Port, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) -> 
         }
         push(&mut p, r_cpl_n, zb, &r_cpl, &z_base);
         let spec = EndSpec { kind: s.end, r: r_cpl_n, r_e: r_cpl.clone(), len: zone_len.1, len_e: zone_len.0.to_string() };
-        let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: MALE_R + s.clearance, r_socket: r_socket.clone() };
+        let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: male_r() + s.clearance, r_socket: r_socket.clone() };
         b_end(&mut p, &ctx, &spec, zb, &zb_expr, ze, &z_end);
         // Back down the bore, through the passage and out along the socket's taper.
-        push(&mut p, BORE_R, zb, "neo_bore_r", &z_base);
+        push(&mut p, bore_r(), zb, "neo_bore_r", &z_base);
         if s.stop {
-            push(&mut p, BORE_R, db + tin_n, "neo_bore_r", &format!("{depth} + {tin}"));
+            push(&mut p, bore_r(), db + tin_n, "neo_bore_r", &format!("{depth} + {tin}"));
             push(&mut p, rp, db, &r_pass, &depth);
             push(&mut p, rd, db, &r_deep, &depth);
         } else {
@@ -211,8 +211,8 @@ pub fn plan(s: &Port, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) -> 
     add_param(&mut cmds, &r_ib, &format!("min(neo_bore_r, {r_tip} - {wall})"));
     let rb = s.port_d / 2.0 - s.port_clearance;
     let rt = rb - s.depth * t;
-    let rib = BORE_R.min(rt - s.wall);
-    let tin_n = BORE_R - rib;
+    let rib = bore_r().min(rt - s.wall);
+    let tin_n = bore_r() - rib;
     add_param(&mut cmds, &tin, &format!("neo_bore_r - {r_ib}"));
     let (rh, th) = if s.stop {
         add_param(&mut cmds, &stop_w, &mm(STOP_WIDTH));
@@ -253,11 +253,11 @@ pub fn plan(s: &Port, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) -> 
     }
     push(&mut p, r_cpl_n, zb, &r_cpl, &z_base);
     let spec = EndSpec { kind: s.end, r: r_cpl_n, r_e: r_cpl.clone(), len: zone_len.1, len_e: zone_len.0.to_string() };
-    let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: MALE_R + s.clearance, r_socket: r_socket.clone() };
+    let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: male_r() + s.clearance, r_socket: r_socket.clone() };
     b_end(&mut p, &ctx, &spec, zb, &z_base, ze, &z_end);
     // Back down the bore: widened behind the plug, reduced through it.
-    push(&mut p, BORE_R, zb, "neo_bore_r", &z_base);
-    push(&mut p, BORE_R, db + tin_n, "neo_bore_r", &format!("{depth} + {tin}"));
+    push(&mut p, bore_r(), zb, "neo_bore_r", &z_base);
+    push(&mut p, bore_r(), db + tin_n, "neo_bore_r", &format!("{depth} + {tin}"));
     push(&mut p, rib, db, &r_ib, &depth);
     revolve_profile(&mut cmds, n, "", "new", Some(body), &expressions(p)?);
     end_features(&mut cmds, n, Site::ONLY, s.end, &z_base, &z_end, &clearance);

@@ -64,29 +64,33 @@ pub struct EndSpec {
     pub len_e: String,
 }
 
-const LEAD_E: &str = "neo_lead_in";
-const ZERO: &str = "neo_zero";
+/// The name of a shared coupling parameter at the size the planner is working with. Written out
+/// in full (`neo50_bore_r`, `neo32_bore_r`) so an outline can mix the sizes of its ends.
+pub fn q(short: &str) -> String {
+    format!("neo{}_{short}", size_label())
+}
 
 /// End A, from its tip at 0 out to its base at `len`: it opens towards -Z.
 pub fn a_end(p: &mut Vec<Pt>, c: &Ctx, a: &EndSpec) {
+    let (zero, lead_e, bore, male) = (q("zero"), q("lead_in"), q("bore_r"), q("male_r"));
     match a.kind {
         End::Male => {
-            push(p, BORE_R, 0.0, "neo_bore_r", ZERO);
+            push(p, bore_r(), 0.0, &bore, &zero);
             if c.lead > 0.0 {
-                push(p, MALE_R - c.lead, 0.0, &format!("neo_male_r - {LEAD_E}"), ZERO);
-                push(p, MALE_R, c.lead, "neo_male_r", LEAD_E);
+                push(p, male_r() - c.lead, 0.0, &format!("{male} - {lead_e}"), &zero);
+                push(p, male_r(), c.lead, &male, &lead_e);
             } else {
-                push(p, MALE_R, 0.0, "neo_male_r", ZERO);
+                push(p, male_r(), 0.0, &male, &zero);
             }
         }
         End::Female => {
             if c.lead > 0.0 {
-                push(p, c.socket, c.lead, &c.r_socket, LEAD_E);
-                push(p, c.socket + c.lead, 0.0, &format!("{} + {LEAD_E}", c.r_socket), ZERO);
+                push(p, c.socket, c.lead, &c.r_socket, &lead_e);
+                push(p, c.socket + c.lead, 0.0, &format!("{} + {lead_e}", c.r_socket), &zero);
             } else {
-                push(p, c.socket, 0.0, &c.r_socket, ZERO);
+                push(p, c.socket, 0.0, &c.r_socket, &zero);
             }
-            push(p, a.r, 0.0, &a.r_e, ZERO);
+            push(p, a.r, 0.0, &a.r_e, &zero);
         }
     }
     push(p, a.r, a.len, &a.r_e, &a.len_e);
@@ -94,11 +98,12 @@ pub fn a_end(p: &mut Vec<Pt>, c: &Ctx, a: &EndSpec) {
 
 /// The way back down the bore to end A, and the inside of A's socket when it is female.
 pub fn a_close(p: &mut Vec<Pt>, c: &Ctx, a: &EndSpec) {
-    push(p, BORE_R, a.len, "neo_bore_r", &a.len_e);
+    let bore = q("bore_r");
+    push(p, bore_r(), a.len, &bore, &a.len_e);
     if a.kind == End::Female {
         // The floor of A's socket lies on the open side of its base.
-        let floor = format!("{} - neo_female_floor", a.len_e);
-        push(p, BORE_R, a.len - FEMALE_FLOOR, "neo_bore_r", &floor);
+        let floor = format!("{} - {}", a.len_e, q("female_floor"));
+        push(p, bore_r(), a.len - FEMALE_FLOOR, &bore, &floor);
         push(p, c.socket, a.len - FEMALE_FLOOR, &c.r_socket, &floor);
     }
 }
@@ -124,27 +129,28 @@ pub fn transition(p: &mut Vec<Pt>, rm: f64, rm_e: &str, z0: f64, z0_e: &str, b: 
 /// End B from its base at `zb` out to its tip at `z_end`, and down its bore to where the bore
 /// meets the rest of the adapter. It opens towards +Z.
 pub fn b_end(p: &mut Vec<Pt>, c: &Ctx, b: &EndSpec, zb: f64, zb_e: &str, z_end: f64, z_end_e: &str) {
+    let (lead_e, bore, male) = (q("lead_in"), q("bore_r"), q("male_r"));
     match b.kind {
         End::Male => {
             if c.lead > 0.0 {
-                push(p, MALE_R, z_end - c.lead, "neo_male_r", &format!("{z_end_e} - {LEAD_E}"));
-                push(p, MALE_R - c.lead, z_end, &format!("neo_male_r - {LEAD_E}"), z_end_e);
+                push(p, male_r(), z_end - c.lead, &male, &format!("{z_end_e} - {lead_e}"));
+                push(p, male_r() - c.lead, z_end, &format!("{male} - {lead_e}"), z_end_e);
             } else {
-                push(p, MALE_R, z_end, "neo_male_r", z_end_e);
+                push(p, male_r(), z_end, &male, z_end_e);
             }
-            push(p, BORE_R, z_end, "neo_bore_r", z_end_e);
+            push(p, bore_r(), z_end, &bore, z_end_e);
         }
         End::Female => {
             push(p, b.r, z_end, &b.r_e, z_end_e);
             if c.lead > 0.0 {
-                push(p, c.socket + c.lead, z_end, &format!("{} + {LEAD_E}", c.r_socket), z_end_e);
-                push(p, c.socket, z_end - c.lead, &c.r_socket, &format!("{z_end_e} - {LEAD_E}"));
+                push(p, c.socket + c.lead, z_end, &format!("{} + {lead_e}", c.r_socket), z_end_e);
+                push(p, c.socket, z_end - c.lead, &c.r_socket, &format!("{z_end_e} - {lead_e}"));
             } else {
                 push(p, c.socket, z_end, &c.r_socket, z_end_e);
             }
-            let floor = format!("{zb_e} + neo_female_floor");
+            let floor = format!("{zb_e} + {}", q("female_floor"));
             push(p, c.socket, zb + FEMALE_FLOOR, &c.r_socket, &floor);
-            push(p, BORE_R, zb + FEMALE_FLOOR, "neo_bore_r", &floor);
+            push(p, bore_r(), zb + FEMALE_FLOOR, &bore, &floor);
         }
     }
 }

@@ -42,13 +42,13 @@ impl Branch {
 
     /// The part's automatic name, e.g. M32F32F32-Y45 or M32F32F32-T.
     pub fn label(&self) -> String {
-        let ends = format!("{}32{}32{}32", self.a.letter(), self.b.letter(), self.c.letter());
+        let ends = format!("{}{s}{}{s}{}{s}", self.a.letter(), self.b.letter(), self.c.letter(), s = size_label());
         if self.tee { format!("{ends}-T") } else { format!("{ends}-Y{}", self.angle.round() as i64) }
     }
 
     fn outer(&self, e: End) -> f64 {
         match e {
-            End::Male => MALE_R,
+            End::Male => male_r(),
             End::Female => female_outer_r(self.clearance, self.wall),
         }
     }
@@ -113,7 +113,7 @@ pub fn plan(s: &Branch, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) -
     add_param(&mut cmds, &c_base, &format!("{c_run} + {c_cone}"));
     add_param(&mut cmds, &c_tip, &format!("{c_base} + {c_len}"));
 
-    let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: MALE_R + s.clearance, r_socket: r_socket.clone() };
+    let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: male_r() + s.clearance, r_socket: r_socket.clone() };
     let spec = |kind: End, r: f64, r_e: &String, len_e: &String| EndSpec { kind, r, r_e: r_e.clone(), len: zone(kind).1, len_e: len_e.clone() };
     let (spec_a, spec_b, spec_c) = (spec(s.a, ra, &a_r, &a_len), spec(s.b, rb, &b_r, &b_len), spec(s.c, rc, &c_r, &c_len));
     let zr0_n = spec_a.len + cone_a;
@@ -146,7 +146,7 @@ pub fn plan(s: &Branch, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) -
     push(&mut q, rm, c_run_n, &r_mid, &c_run);
     transition(&mut q, rm, &r_mid, c_run_n, &c_run, &spec_c, c_base_n, &c_base, cone_c > 0.0);
     b_end(&mut q, &ctx, &spec_c, c_base_n, &c_base, c_tip_n, &c_tip);
-    push(&mut q, BORE_R, 0.0, "neo_bore_r", "neo_zero");
+    push(&mut q, bore_r(), 0.0, "neo_bore_r", "neo_zero");
     revolve_profile(&mut cmds, &n_c, "branch", "join", None, &expressions(q)?);
 
     // Open the junction: the leg's wall reaches into the main bore and the main wall closes the

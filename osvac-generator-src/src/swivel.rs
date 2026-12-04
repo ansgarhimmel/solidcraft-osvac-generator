@@ -16,8 +16,13 @@ use crate::hose::Hose;
 use crate::profile::*;
 use serde_json::{Value, json};
 
+/// The neck's radius beyond the bore's: 3.35 mm, at every coupling size.
+const NECK_WALL: f64 = 3.35;
+
 /// Radius of the stem's neck.
-const NECK_R: f64 = 19.35;
+fn neck_radius() -> f64 {
+    bore_r() + NECK_WALL
+}
 /// Axial run per radial step of the cones (the neck's shoulder, tip and the housing's seats).
 const CONE_K: f64 = 0.7;
 /// Length of the neck, from the start of the shoulder cone to the tip.
@@ -92,8 +97,8 @@ impl Swivel {
 
     fn kind_label(&self, k: Kind) -> String {
         match k {
-            Kind::Male => "M32".to_string(),
-            Kind::Female => "F32".to_string(),
+            Kind::Male => format!("M{}", size_label()),
+            Kind::Female => format!("F{}", size_label()),
             Kind::Hose => format!("H{}", self.hose.hose_d.round() as i64),
         }
     }
@@ -104,10 +109,10 @@ impl Swivel {
     }
 
     fn r_hb(&self) -> f64 {
-        NECK_R + self.gap
+        neck_radius() + self.gap
     }
     fn r_c(&self) -> f64 {
-        NECK_R + self.gap / 2.0
+        neck_radius() + self.gap / 2.0
     }
     fn ch_r(&self) -> f64 {
         (self.filament + FILAMENT_PLAY) / 2.0
@@ -116,13 +121,13 @@ impl Swivel {
         self.r_c() + self.ch_r() + self.wall + BELL_EXTRA
     }
     fn trans_eff(&self) -> f64 {
-        if self.chamfers { self.hose.transition.max(self.hose.deep_r() - BORE_R) } else { self.hose.transition }
+        if self.chamfers { self.hose.transition.max(self.hose.deep_r() - bore_r()) } else { self.hose.transition }
     }
 
     /// Outer radius of a part's free end.
     fn end_r(&self, k: Kind) -> f64 {
         match k {
-            Kind::Male => MALE_R,
+            Kind::Male => male_r(),
             Kind::Female => female_outer_r(self.clearance, self.wall),
             Kind::Hose => self.hose.cut_r() + self.wall,
         }
@@ -151,16 +156,16 @@ impl Swivel {
         if self.gap < 0.05 {
             return Err(("swivel_gap", "the clearance must be at least 0.05 mm".into()));
         }
-        if self.r_c() - self.ch_r() < BORE_R + 1.0 {
-            return Err(("swivel_filament", "the filament channel leaves less than 1 mm of wall around the 32 mm bore".into()));
+        if self.r_c() - self.ch_r() < bore_r() + 1.0 {
+            return Err(("swivel_filament", format!("the filament channel leaves less than 1 mm of wall around the {} mm bore", size_label())));
         }
         for k in [self.housing, self.stem] {
             if k != Kind::Hose {
                 continue;
             }
             let h = &self.hose;
-            if h.deep_r() <= BORE_R {
-                return Err(("hose_diameter", format!("the hose bore is not larger than the 32 mm coupling bore (hose size {}, rib height {})", h.hose_d, h.thread.rib)));
+            if h.deep_r() <= bore_r() {
+                return Err(("hose_diameter", format!("the hose bore is not larger than the {} mm coupling bore (hose size {}, rib height {})", size_label(), h.hose_d, h.thread.rib)));
             }
             if h.style == crate::hose::Style::Thread && h.thread.groove >= h.thread.pitch {
                 return Err(("thread_groove", format!("the groove width {} must stay below the pitch {}", h.thread.groove, h.thread.pitch)));
@@ -267,7 +272,7 @@ pub fn plan(s: &Swivel, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) -
     add_param(&mut cmds, &clearance, &mm(s.clearance));
     add_param(&mut cmds, &gap, &mm(s.gap));
     add_param(&mut cmds, &filament, &mm(s.filament));
-    add_param(&mut cmds, &neck_r, &mm(NECK_R));
+    add_param(&mut cmds, &neck_r, &format!("neo_bore_r + {NECK_WALL} mm"));
     add_param(&mut cmds, &r_hb, &format!("{neck_r} + {gap}"));
     add_param(&mut cmds, &r_c, &format!("{neck_r} + {gap} / 2"));
     add_param(&mut cmds, &ch_r, &format!("({filament} + {FILAMENT_PLAY} mm) / 2"));
@@ -353,16 +358,16 @@ fn stem(cmds: &mut Vec<Cmd>, s: &Swivel, n: &Names, sn: &Names, d: &Dims, body: 
     let dz_t_n = if cone { run_n } else { 0.0 };
     add_param(cmds, &dz_t, &if cone { run_e } else { "0 mm".to_string() });
     let z_s_n = z_e_n + dz_t_n + COLLAR;
-    let z_n0_n = z_s_n + CONE_K * (r_bell_n - NECK_R);
+    let z_n0_n = z_s_n + CONE_K * (r_bell_n - neck_radius());
     let z_tip_n = z_s_n + NECK_LEN;
-    let tip_r_n = BORE_R + TIP_EXTRA;
-    let z_tc_n = z_tip_n - CONE_K * (NECK_R - tip_r_n);
+    let tip_r_n = bore_r() + TIP_EXTRA;
+    let z_tc_n = z_tip_n - CONE_K * (neck_radius() - tip_r_n);
     add_param(cmds, &z_s, &format!("{z_e} + {dz_t} + {}", d.collar));
     add_param(cmds, &z_n0, &format!("{z_s} + {CONE_K} * ({} - {})", d.r_bell, d.neck_r));
     add_param(cmds, &z_tip, &format!("{z_s} + {}", d.neck_len));
     add_param(cmds, &z_tc, &format!("{z_tip} - {CONE_K} * ({} - {})", d.neck_r, d.tip_r));
 
-    let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: MALE_R + s.clearance, r_socket: r_socket.clone() };
+    let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: male_r() + s.clearance, r_socket: r_socket.clone() };
     let spec = EndSpec { kind: kind.end(), r: r_e_n, r_e: r_e.clone(), len: z_e_n, len_e: z_e.clone() };
     let mut p: Vec<Pt> = Vec::new();
     match kind {
@@ -384,14 +389,14 @@ fn stem(cmds: &mut Vec<Cmd>, s: &Swivel, n: &Names, sn: &Names, d: &Dims, body: 
     push(&mut p, r_e_n, z_e_n, &r_e, &z_e);
     push(&mut p, r_bell_n, z_e_n + dz_t_n, &d.r_bell, &format!("{z_e} + {dz_t}"));
     push(&mut p, r_bell_n, z_s_n, &d.r_bell, &z_s);
-    push(&mut p, NECK_R, z_n0_n, &d.neck_r, &z_n0);
-    push(&mut p, NECK_R, z_tc_n, &d.neck_r, &z_tc);
+    push(&mut p, neck_radius(), z_n0_n, &d.neck_r, &z_n0);
+    push(&mut p, neck_radius(), z_tc_n, &d.neck_r, &z_tc);
     push(&mut p, tip_r_n, z_tip_n, &d.tip_r, &z_tip);
-    push(&mut p, BORE_R, z_tip_n, "neo_bore_r", &z_tip);
+    push(&mut p, bore_r(), z_tip_n, "neo_bore_r", &z_tip);
     match kind {
         Kind::Hose => {
             let hp = hp.as_ref().unwrap();
-            push(&mut p, BORE_R, z_e_n, "neo_bore_r", &z_e);
+            push(&mut p, bore_r(), z_e_n, "neo_bore_r", &z_e);
             push(&mut p, s.hose.deep_r(), s.hose.depth, &hp.r_deep, &hp.depth);
         }
         _ => a_close(&mut p, &ctx, &spec),
@@ -438,10 +443,10 @@ fn housing(cmds: &mut Vec<Cmd>, s: &Swivel, n: &Names, hn: &Names, d: &Dims, bod
     }
 
     // The inside from the open face: the bevel, the bore round the neck, the seat for its tip.
-    let tip_r_n = BORE_R + TIP_EXTRA;
+    let tip_r_n = bore_r() + TIP_EXTRA;
     let z_hb0_n = CONE_K * (r_bell_n - FACE_FLAT - r_hb_n);
-    let z_hs_n = NECK_LEN - CONE_K * (NECK_R - tip_r_n) - AXIAL_GAP;
-    let z_se_n = z_hs_n + CONE_K * (r_hb_n - BORE_R);
+    let z_hs_n = NECK_LEN - CONE_K * (neck_radius() - tip_r_n) - AXIAL_GAP;
+    let z_se_n = z_hs_n + CONE_K * (r_hb_n - bore_r());
     add_param(cmds, &z_hb0, &format!("{CONE_K} * ({} - {} - {})", d.r_bell, d.face_flat, d.r_hb));
     add_param(cmds, &z_hs, &format!("{} - {CONE_K} * ({} - {}) - {}", d.neck_len, d.neck_r, d.tip_r, d.ax_gap));
     add_param(cmds, &z_se, &format!("{z_hs} + {CONE_K} * ({} - neo_bore_r)", d.r_hb));
@@ -465,7 +470,7 @@ fn housing(cmds: &mut Vec<Cmd>, s: &Swivel, n: &Names, hn: &Names, d: &Dims, bod
     };
     add_param(cmds, &z_end, &format!("{z_b} + {z_end_e}"));
 
-    let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: MALE_R + s.clearance, r_socket: r_socket.clone() };
+    let ctx = Ctx { lead: if s.chamfers { LEAD_IN } else { 0.0 }, socket: male_r() + s.clearance, r_socket: r_socket.clone() };
     let spec = EndSpec { kind: kind.end(), r: r_e_n, r_e: r_e.clone(), len: s.zone(kind), len_e: z_end_e };
     let mut p: Vec<Pt> = Vec::new();
     push(&mut p, r_bell_n, 0.0, &d.r_bell, "neo_zero");
@@ -479,11 +484,11 @@ fn housing(cmds: &mut Vec<Cmd>, s: &Swivel, n: &Names, hn: &Names, d: &Dims, bod
             push(&mut p, r_e_n, z_end_n, &r_e, &z_end);
             push(&mut p, mouth, z_end_n, &hp.r_mouth, &z_end);
             push(&mut p, deep, z_end_n - s.hose.depth, &hp.r_deep, &format!("{z_end} - {}", hp.depth));
-            push(&mut p, BORE_R, z_b_n, "neo_bore_r", &z_b);
+            push(&mut p, bore_r(), z_b_n, "neo_bore_r", &z_b);
         }
         _ => b_end(&mut p, &ctx, &spec, z_b_n, &z_b, z_end_n, &z_end),
     }
-    push(&mut p, BORE_R, z_se_n, "neo_bore_r", &z_se);
+    push(&mut p, bore_r(), z_se_n, "neo_bore_r", &z_se);
     push(&mut p, r_hb_n, z_hs_n, &d.r_hb, &z_hs);
     push(&mut p, r_hb_n, z_hb0_n, &d.r_hb, &z_hb0);
     push(&mut p, r_bell_n - FACE_FLAT, 0.0, &format!("{} - {}", d.r_bell, d.face_flat), "neo_zero");

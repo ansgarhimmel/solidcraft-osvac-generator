@@ -83,15 +83,15 @@ impl Hose {
     /// Outer radius of the widest part: where the next adapter must keep clear of.
     pub fn outer_r(&self) -> f64 {
         let r_coupling = match self.end {
-            End::Male => 18.9,
-            End::Female => 20.9 + self.clearance + self.wall,
+            End::Male => male_r(),
+            End::Female => lug_r() + self.clearance + self.wall,
         };
         (self.cut_r() + self.wall).max(r_coupling)
     }
 
     /// The part's automatic name in the osVAC convention, e.g. H46F32.
     pub fn label(&self) -> String {
-        format!("H{}{}32", self.hose_d.round() as i64, self.end.letter())
+        format!("H{}{}{}", self.hose_d.round() as i64, self.end.letter(), size_label())
     }
 }
 
@@ -99,8 +99,8 @@ impl Hose {
 /// features, `x` is where its axis stands, `existing` says which parameter names the design
 /// already has.
 pub fn plan(h: &Hose, n: &Names, body: &str, x: f64, existing: &dyn Fn(&str) -> bool) -> Result<Vec<Cmd>, String> {
-    if h.deep_r() <= 16.0 {
-        return Err(format!("the hose bore is not larger than the 32 mm coupling bore (hose size {}, rib height {})", h.hose_d, h.thread.rib));
+    if h.deep_r() <= bore_r() {
+        return Err(format!("the hose bore is not larger than the {} mm coupling bore (hose size {}, rib height {})", size_label(), h.hose_d, h.thread.rib));
     }
     if h.style == Style::Thread && h.thread.groove >= h.thread.pitch {
         return Err(format!("the groove width {} must stay below the pitch {}", h.thread.groove, h.thread.pitch));
