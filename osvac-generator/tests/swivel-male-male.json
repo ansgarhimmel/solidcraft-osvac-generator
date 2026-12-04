@@ -1,0 +1,23 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "swivel",
+    "swivel_housing": "male",
+    "swivel_stem": "male",
+    "hose_style": "taper"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 32337.742
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "Swivel M32-M32"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "swivel",
+    "swivel_housing": "female",
+    "swivel_stem": "female",
+    "wall": 3,
+    "hose_style": "taper"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 52138.0776
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "Swivel F32-F32"
+      }
+    }
+  }
+}

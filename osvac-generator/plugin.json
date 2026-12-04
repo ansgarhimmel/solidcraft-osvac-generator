@@ -19,6 +19,8 @@
       "solid.revolve",
       "solid.extrude",
       "solid.loft",
+      "solid.fillet",
+      "model.edges",
       "solid.coil",
       "solid.cylinder",
       "solid.pattern.circular"
@@ -73,7 +75,7 @@
                 {
                   "const": "swivel",
                   "title": "Swivel joint",
-                  "description": "Print-in-place rotating joint between two couplings."
+                  "description": "Rotating hose connector in two printed parts (housing and stem), locked with a length of filament."
                 },
                 {
                   "const": "cap_plug",
@@ -122,8 +124,7 @@
                 "field": "adapter_type",
                 "in": [
                   "coupling_coupling",
-                  "blast_gate",
-                  "swivel"
+                  "blast_gate"
                 ]
               },
               "oneOf": [
@@ -145,8 +146,7 @@
                 "field": "adapter_type",
                 "in": [
                   "coupling_coupling",
-                  "blast_gate",
-                  "swivel"
+                  "blast_gate"
                 ]
               },
               "oneOf": [
@@ -304,8 +304,32 @@
               "x-solidcraft-section": "Hose",
               "description": "Hose size in the osVAC naming (H46 = 46). Socket styles: the bore is 0.5 mm larger at its deep end. Thread style: the diameter over the hose ribs.",
               "x-solidcraft-visible-when": {
-                "field": "adapter_type",
-                "eq": "hose_coupling"
+                "any": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "swivel"
+                      },
+                      {
+                        "any": [
+                          {
+                            "field": "swivel_housing",
+                            "eq": "hose"
+                          },
+                          {
+                            "field": "swivel_stem",
+                            "eq": "hose"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             },
             "hose_style": {
@@ -313,8 +337,32 @@
               "title": "Hose socket",
               "default": "taper",
               "x-solidcraft-visible-when": {
-                "field": "adapter_type",
-                "eq": "hose_coupling"
+                "any": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "swivel"
+                      },
+                      {
+                        "any": [
+                          {
+                            "field": "swivel_housing",
+                            "eq": "hose"
+                          },
+                          {
+                            "field": "swivel_stem",
+                            "eq": "hose"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               },
               "oneOf": [
                 {
@@ -344,8 +392,32 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "adapter_type",
-                    "eq": "hose_coupling"
+                    "any": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "hose_coupling"
+                      },
+                      {
+                        "all": [
+                          {
+                            "field": "adapter_type",
+                            "eq": "swivel"
+                          },
+                          {
+                            "any": [
+                              {
+                                "field": "swivel_housing",
+                                "eq": "hose"
+                              },
+                              {
+                                "field": "swivel_stem",
+                                "eq": "hose"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "field": "hose_style",
@@ -365,8 +437,32 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "adapter_type",
-                    "eq": "hose_coupling"
+                    "any": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "hose_coupling"
+                      },
+                      {
+                        "all": [
+                          {
+                            "field": "adapter_type",
+                            "eq": "swivel"
+                          },
+                          {
+                            "any": [
+                              {
+                                "field": "swivel_housing",
+                                "eq": "hose"
+                              },
+                              {
+                                "field": "swivel_stem",
+                                "eq": "hose"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "field": "hose_style",
@@ -386,8 +482,32 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "adapter_type",
-                    "eq": "hose_coupling"
+                    "any": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "hose_coupling"
+                      },
+                      {
+                        "all": [
+                          {
+                            "field": "adapter_type",
+                            "eq": "swivel"
+                          },
+                          {
+                            "any": [
+                              {
+                                "field": "swivel_housing",
+                                "eq": "hose"
+                              },
+                              {
+                                "field": "swivel_stem",
+                                "eq": "hose"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "field": "hose_style",
@@ -407,8 +527,32 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "adapter_type",
-                    "eq": "hose_coupling"
+                    "any": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "hose_coupling"
+                      },
+                      {
+                        "all": [
+                          {
+                            "field": "adapter_type",
+                            "eq": "swivel"
+                          },
+                          {
+                            "any": [
+                              {
+                                "field": "swivel_housing",
+                                "eq": "hose"
+                              },
+                              {
+                                "field": "swivel_stem",
+                                "eq": "hose"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "field": "hose_style",
@@ -428,8 +572,32 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "adapter_type",
-                    "eq": "hose_coupling"
+                    "any": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "hose_coupling"
+                      },
+                      {
+                        "all": [
+                          {
+                            "field": "adapter_type",
+                            "eq": "swivel"
+                          },
+                          {
+                            "any": [
+                              {
+                                "field": "swivel_housing",
+                                "eq": "hose"
+                              },
+                              {
+                                "field": "swivel_stem",
+                                "eq": "hose"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "field": "hose_style",
@@ -445,8 +613,32 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "adapter_type",
-                    "eq": "hose_coupling"
+                    "any": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "hose_coupling"
+                      },
+                      {
+                        "all": [
+                          {
+                            "field": "adapter_type",
+                            "eq": "swivel"
+                          },
+                          {
+                            "any": [
+                              {
+                                "field": "swivel_housing",
+                                "eq": "hose"
+                              },
+                              {
+                                "field": "swivel_stem",
+                                "eq": "hose"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "field": "hose_style",
@@ -473,8 +665,32 @@
               "maximum": 100,
               "unit": "mm",
               "x-solidcraft-visible-when": {
-                "field": "adapter_type",
-                "eq": "hose_coupling"
+                "any": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "swivel"
+                      },
+                      {
+                        "any": [
+                          {
+                            "field": "swivel_housing",
+                            "eq": "hose"
+                          },
+                          {
+                            "field": "swivel_stem",
+                            "eq": "hose"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             },
             "transition_length": {
@@ -486,8 +702,32 @@
               "unit": "mm",
               "description": "Cone from the hose bore down to the 32 mm coupling bore.",
               "x-solidcraft-visible-when": {
-                "field": "adapter_type",
-                "eq": "hose_coupling"
+                "any": [
+                  {
+                    "field": "adapter_type",
+                    "eq": "hose_coupling"
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "adapter_type",
+                        "eq": "swivel"
+                      },
+                      {
+                        "any": [
+                          {
+                            "field": "swivel_housing",
+                            "eq": "hose"
+                          },
+                          {
+                            "field": "swivel_stem",
+                            "eq": "hose"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             },
             "port_diameter": {
@@ -626,15 +866,74 @@
                 }
               ]
             },
+            "swivel_housing": {
+              "type": "string",
+              "title": "Housing end",
+              "default": "female",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "swivel"
+              },
+              "oneOf": [
+                {
+                  "const": "male",
+                  "title": "Male (M32)"
+                },
+                {
+                  "const": "female",
+                  "title": "Female (F32)"
+                },
+                {
+                  "const": "hose",
+                  "title": "Hose socket"
+                }
+              ],
+              "x-solidcraft-section": "Swivel"
+            },
+            "swivel_stem": {
+              "type": "string",
+              "title": "Stem end",
+              "default": "hose",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "swivel"
+              },
+              "oneOf": [
+                {
+                  "const": "male",
+                  "title": "Male (M32)"
+                },
+                {
+                  "const": "female",
+                  "title": "Female (F32)"
+                },
+                {
+                  "const": "hose",
+                  "title": "Hose socket"
+                }
+              ]
+            },
             "swivel_gap": {
               "type": "number",
-              "title": "Swivel gap",
-              "default": 0.2,
+              "title": "Swivel clearance",
+              "default": 0.3,
               "minimum": 0.1,
-              "maximum": 0.6,
+              "maximum": 1,
               "unit": "mm",
-              "x-solidcraft-section": "Swivel",
-              "description": "Print-in-place gap. Half the nozzle diameter is a good start.",
+              "description": "Radial clearance between the stem's neck and the housing. 0.3 mm turns freely on a well-tuned printer; raise it if the parts fuse or bind.",
+              "x-solidcraft-visible-when": {
+                "field": "adapter_type",
+                "eq": "swivel"
+              }
+            },
+            "swivel_filament": {
+              "type": "number",
+              "title": "Filament diameter",
+              "default": 1.75,
+              "minimum": 1,
+              "maximum": 3,
+              "unit": "mm",
+              "description": "The channel is 0.25 mm wider than the filament. Push the filament into the hole in the housing's bell after assembly; it winds into the ring channel and locks the parts together.",
               "x-solidcraft-visible-when": {
                 "field": "adapter_type",
                 "eq": "swivel"

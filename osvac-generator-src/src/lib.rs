@@ -7,6 +7,7 @@ mod hose;
 mod profile;
 mod toolport;
 mod straight;
+mod swivel;
 
 use craft::plugin::commands;
 use craft::plugin::types::{FieldFailure, PluginError};
@@ -37,6 +38,10 @@ fn adapter(p: &Value) -> Result<String, PluginError> {
         "tool_port" => {
             let t = toolport::Port::parse(p);
             build(p, kind, t.label(), t.outer_r(), |n, body, x, has| toolport::plan(&t, n, body, x, has).map_err(|m| invalid("port_diameter", m)))
+        }
+        "swivel" => {
+            let s = swivel::Swivel::parse(p);
+            build(p, kind, s.label(), s.outer_r(), |n, body, x, has| swivel::plan(&s, n, body, x, has).map_err(|(field, m)| invalid(field, m)))
         }
         "coupling_coupling" => match p["shape"].as_str().unwrap_or("straight") {
             "straight" => {
@@ -71,6 +76,7 @@ where
     let has = |n: &str| existing.iter().any(|e| e == n);
     let mut names = coupling::Names::new(&inst);
     names.grip = p["grip"].as_str() == Some("ribbed");
+    names.body = body.clone();
     let plan = plan(&names, &body, free_x(radius)?, &has)?;
     run(&plan)?;
     Ok(json!({"adapter_type": kind, "name": body, "parameters": inst, "commands": plan.len()}).to_string())
@@ -121,8 +127,38 @@ fn unique_instance(base: &str, existing: &[String]) -> (String, u32) {
 
 /// Runs the planned commands in order. An error ends the run, and SolidCraft undoes all of it.
 fn run(plan: &[coupling::Cmd]) -> Result<(), PluginError> {
+    let mut rounds: Vec<&Value> = Vec::new();
     for (command, args) in plan {
-        commands::run(command, &args.to_string())?;
+        if *command == coupling::ROUND_LUGS {
+            rounds.push(args);
+        } else {
+            commands::run(command, &args.to_string())?;
+        }
+    }
+    // The lugs are rounded at the end, in one pass over every lug of each body. The rounding is
+    // cosmetic: where the kernel cannot build it the adapter is kept as it is.
+    let mut bodies: Vec<&str> = Vec::new();
+    for r in &rounds {
+        let body = r["body"].as_str().unwrap_or_default();
+        if !bodies.contains(&body) {
+            bodies.push(body);
+        }
+    }
+    for body in bodies {
+        let own: Vec<&&Value> = rounds.iter().filter(|r| r["body"].as_str() == Some(body)).collect();
+        let dirs: Vec<[f64; 3]> = own
+            .iter()
+            .filter_map(|r| {
+                let d = r["dir"].as_array()?;
+                Some([d.first()?.as_f64()?, d.get(1)?.as_f64()?, d.get(2)?.as_f64()?])
+            })
+            .collect();
+        let reply = commands::run("model.edges", &json!({"body": body}).to_string())?;
+        let edges: Value = serde_json::from_str(&reply).map_err(|e| invalid("model.edges", e))?;
+        let name = own[0]["name"].as_str().unwrap_or("Lug rounding");
+        if let Some((command, args)) = coupling::lug_rounding(&edges, body, &dirs, name) {
+            let _ = commands::run(command, &args.to_string());
+        }
     }
     Ok(())
 }

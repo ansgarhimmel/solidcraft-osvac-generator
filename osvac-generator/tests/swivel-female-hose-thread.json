@@ -1,0 +1,24 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "swivel",
+    "swivel_housing": "female",
+    "swivel_stem": "hose",
+    "hose_style": "thread",
+    "hose_diameter": 46
+  },
+  "expect": {
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 48732.3657
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "Swivel F32-H46"
+      }
+    }
+  }
+}

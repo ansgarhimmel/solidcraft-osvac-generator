@@ -65,7 +65,7 @@ impl Hose {
     }
 
     /// Radius of the bore at the deep end of the hose side.
-    fn deep_r(&self) -> f64 {
+    pub fn deep_r(&self) -> f64 {
         match self.style {
             Style::Thread => (self.hose_d - 2.0 * self.thread.rib) / 2.0 + self.thread.clearance,
             _ => (self.hose_d + 0.5) / 2.0,
@@ -73,7 +73,7 @@ impl Hose {
     }
 
     /// Outermost radius the hose side's cut reaches: the mouth, or the bottom of the thread groove.
-    fn cut_r(&self) -> f64 {
+    pub fn cut_r(&self) -> f64 {
         match self.style {
             Style::Thread => self.hose_d / 2.0 + self.thread.clearance,
             _ => self.deep_r() + self.taper / 2.0,

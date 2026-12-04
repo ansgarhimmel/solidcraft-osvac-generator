@@ -1,0 +1,26 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "swivel",
+    "swivel_housing": "male",
+    "swivel_stem": "hose",
+    "hose_style": "taper",
+    "print_chamfers": false,
+    "swivel_gap": 0.4,
+    "swivel_filament": 2.85
+  },
+  "expect": {
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 39438.51
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "Swivel M32-H46"
+      }
+    }
+  }
+}

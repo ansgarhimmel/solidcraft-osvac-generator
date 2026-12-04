@@ -107,18 +107,20 @@ pub struct Names {
     pub frame: Frame,
     /// Whether the outside carries grip ribs.
     pub grip: bool,
+    /// The adapter's body, for the features that look its edges up.
+    pub body: String,
 }
 
 impl Names {
     pub fn new(inst: &str) -> Names {
-        let n = Names { inst: inst.to_string(), frame: Frame::upright(""), grip: false };
+        let n = Names { inst: inst.to_string(), frame: Frame::upright(""), grip: false, body: String::new() };
         let x = n.p("x");
         Names { frame: Frame::upright(&x), ..n }
     }
 
     /// The same adapter, building in another frame.
     pub fn in_frame(&self, frame: Frame) -> Names {
-        Names { inst: self.inst.clone(), frame, grip: self.grip }
+        Names { inst: self.inst.clone(), frame, grip: self.grip, body: self.body.clone() }
     }
 
     pub fn p(&self, short: &str) -> String {
@@ -194,6 +196,15 @@ pub fn revolve_profile(plan: &mut Vec<Cmd>, n: &Names, part: &str, op: &str, bod
         args["body_name"] = json!(b);
     }
     plan.push(("solid.revolve", args));
+}
+
+/// A circle revolved about the frame's axis: a round groove (cut) or ring (join). `centre` is
+/// (radius, axial) as expressions.
+pub fn revolve_circle(plan: &mut Vec<Cmd>, n: &Names, name: &str, centre: (&str, &str), radius: &str, op: &str) {
+    plan.push(("sketch.create", json!({"plane": n.plane(0.0), "name": format!("{name} sketch")})));
+    plan.push(("sketch.circle.center", json!({"center": [centre.0, neg(centre.1)], "radius": radius})));
+    plan.push(("sketch.finish", json!({})));
+    plan.push(("solid.revolve", json!({"axis": n.axis(), "operation": op, "name": name})));
 }
 
 /// A rectangle (r0..r1, z0..z1) revolved by the `sweep` expression, centred on `centre_deg`.
@@ -279,6 +290,40 @@ pub fn male_lugs(plan: &mut Vec<Cmd>, n: &Names, site: Site, z_end: &str) {
     let profile = [(root, foot.as_str()), ("neo_male_r", foot.as_str()), ("neo_lug_r", full.as_str()), ("neo_lug_r", top.as_str()), (root, top.as_str())];
     revolve_sector_poly(plan, n, &name, site.angle(LUG_CENTRE_DEG), "neo_lug_sweep", &profile, "join");
     pattern(plan, n, &[&name], &site.feature(n, "Lugs"));
+    plan.push((ROUND_LUGS, json!({"body": n.body, "dir": n.frame.dir, "name": format!("{} Lug rounding", n.inst)})));
+}
+
+/// A pseudo-command the runner expands once the whole adapter is built: it needs the edges that
+/// exist then, and rounding an edge twice would round the rounding's own tangent edges.
+pub const ROUND_LUGS: &str = "@round_lugs";
+
+/// Radius of the rounded corners of a lug in plan.
+const LUG_ROUND: f64 = 0.9;
+/// Length of the lug's outer corner edge, as drawn. The slanted edge of the chamfer is left
+/// sharp: the kernel fails to round it on a coupling that opens the other way.
+const LUG_FLAT: f64 = 5.2;
+
+/// The fillet that rounds the outer corners of every lug of the given axes (each `dir`), or `None`
+/// when no edge matches. `edges` is the body's `model.edges` reply.
+pub fn lug_rounding(edges: &Value, body: &str, dirs: &[[f64; 3]], name: &str) -> Option<Cmd> {
+    let list = edges["edges"].as_array()?;
+    let vec = |e: &Value, k: &str| -> Option<[f64; 3]> {
+        let a = e[k].as_array()?;
+        Some([a.first()?.as_f64()?, a.get(1)?.as_f64()?, a.get(2)?.as_f64()?])
+    };
+    let mut picked: Vec<[f64; 3]> = Vec::new();
+    for e in list {
+        let (Some(s), Some(t), Some(len), Some(mid)) = (vec(e, "start"), vec(e, "end"), e["length"].as_f64(), vec(e, "mid")) else { continue };
+        let d = [(t[0] - s[0]) / len, (t[1] - s[1]) / len, (t[2] - s[2]) / len];
+        let along = dirs.iter().any(|a| (d[0] * a[0] + d[1] * a[1] + d[2] * a[2]).abs() > 0.9999);
+        if along && (len - LUG_FLAT).abs() < 0.01 {
+            picked.push(mid);
+        }
+    }
+    if picked.is_empty() {
+        return None;
+    }
+    Some(("solid.fillet", json!({"body": body, "edges": picked, "radius": LUG_ROUND, "tangent_chain": false, "name": name})))
 }
 
 /// Entry channels, slots and detent ridges in the socket of a female coupling. One sector is
