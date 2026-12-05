@@ -1,0 +1,14 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "coupling_coupling",
+    "shape": "straight",
+    "hose_style": "taper",
+    "coupling_size": "32",
+    "coupling_size_b": "50",
+    "length": 5
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

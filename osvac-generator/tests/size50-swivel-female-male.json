@@ -1,0 +1,23 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "swivel",
+    "coupling_size": "50",
+    "swivel_housing": "female",
+    "swivel_stem": "male",
+    "hose_style": "taper"
+  },
+  "expect": {
+    "model": {
+      "total": {
+        "volume_mm3": 55602.6956
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "Swivel F50-M50"
+      }
+    }
+  }
+}

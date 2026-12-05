@@ -1,0 +1,22 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "hose_style": "taper",
+    "coupling_size": "36",
+    "coupling_end": "female"
+  },
+  "expect": {
+    "model": {
+      "total": {
+        "volume_mm3": 36740.5324
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "H46F36"
+      }
+    }
+  }
+}

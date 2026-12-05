@@ -1,0 +1,23 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "swivel",
+    "coupling_size": "25",
+    "swivel_housing": "female",
+    "swivel_stem": "hose",
+    "hose_style": "taper"
+  },
+  "expect": {
+    "model": {
+      "total": {
+        "volume_mm3": 57761.1224
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "Swivel F25-H46"
+      }
+    }
+  }
+}

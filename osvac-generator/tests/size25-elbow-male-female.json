@@ -1,0 +1,22 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "coupling_coupling",
+    "shape": "elbow",
+    "coupling_size": "25",
+    "hose_style": "taper"
+  },
+  "expect": {
+    "model": {
+      "total": {
+        "volume_mm3": 136860.8615
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "M25F25-90"
+      }
+    }
+  }
+}

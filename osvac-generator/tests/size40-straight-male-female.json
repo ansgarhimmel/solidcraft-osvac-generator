@@ -1,0 +1,22 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "coupling_coupling",
+    "shape": "straight",
+    "coupling_size": "40",
+    "hose_style": "taper"
+  },
+  "expect": {
+    "model": {
+      "total": {
+        "volume_mm3": 77138.5296
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "M40F40"
+      }
+    }
+  }
+}

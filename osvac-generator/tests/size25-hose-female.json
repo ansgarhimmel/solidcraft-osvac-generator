@@ -1,0 +1,22 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "hose_style": "taper",
+    "coupling_size": "25",
+    "coupling_end": "female"
+  },
+  "expect": {
+    "model": {
+      "total": {
+        "volume_mm3": 34742.4929
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "H46F25"
+      }
+    }
+  }
+}

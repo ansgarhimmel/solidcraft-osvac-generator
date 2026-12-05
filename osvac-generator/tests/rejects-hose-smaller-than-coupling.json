@@ -1,0 +1,12 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "hose_style": "taper",
+    "coupling_size": "50",
+    "hose_diameter": 46
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "entry": "adapter",
+  "params": {
+    "adapter_type": "hose_coupling",
+    "hose_style": "taper",
+    "coupling_size": "52",
+    "coupling_end": "female",
+    "hose_diameter": 62
+  },
+  "expect": {
+    "model": {
+      "total": {
+        "volume_mm3": 49722.8936
+      }
+    },
+    "tolerance": 2e-05,
+    "reply": {
+      "result": {
+        "name": "H62F52"
+      }
+    }
+  }
+}
